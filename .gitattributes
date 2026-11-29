@@ -7,5 +7,16 @@
 *.txt -text
 *.toml -text
 *.matrix -text
-*.mt -text
+# NOTE: .mt must stay "text" -- marking it "-text" makes Linguist treat the
+# file as binary and drop it from language stats entirely.
+*.mt text
 *.pub -text
+
+# ---------------------------------------------------------------------------
+# Spid3r source files (.mt)
+#
+# Linguist maps .mt to Mathematica by default. That is wrong for this project,
+# so the mapping is overridden to the closest registered grammar (JavaScript).
+# A custom value such as "Spid3r" would be silently ignored by GitHub.
+# ---------------------------------------------------------------------------
+*.mt linguist-language=JavaScript

@@ -15,8 +15,11 @@
 # ---------------------------------------------------------------------------
 # Spid3r source files (.mt)
 #
-# Linguist maps .mt to Mathematica by default. That is wrong for this project,
-# so the mapping is overridden to the closest registered grammar (JavaScript).
-# A custom value such as "Spid3r" would be silently ignored by GitHub.
+# Linguist maps .mt to Mathematica by default. That is wrong for this project.
+# "Spid3r" is not registered in Linguist's languages.yml yet, so GitHub does
+# NOT display that name -- .mt simply drops out of the language bar instead of
+# being miscounted as Mathematica. Swap in the commented alternative below to
+# get working highlighting today (label reads "JavaScript").
 # ---------------------------------------------------------------------------
-*.mt linguist-language=JavaScript
+*.mt linguist-language=Spid3r
+# *.mt linguist-language=JavaScript

@@ -1,0 +1,3 @@
+# Authorized GitHub publishers for landlord
+github_users = ["needyamin"]
+repository = "https://github.com/needyamin/landlord"

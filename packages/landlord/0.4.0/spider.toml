@@ -1,0 +1,12 @@
+[package]
+name = "landlord"
+version = "0.4.0"
+entry = "src/lib.mt"
+description = "High-performance data manipulation & scientific computing for Spid3r: N-D arrays with broadcasting, vectorized ufuncs, linear algebra (LU/QR/eig), statistics, numerical methods (FFT/integration/roots/ODE), seeded randomness, and a Pandas-style Series/DataFrame engine"
+license = "MIT"
+spid3r = ">=1.0.0"
+categories = ["math", "data", "science", "arrays"]
+targets = ["windows", "linux", "macos"]
+
+[bin]
+landlord = "src/cli.mt"

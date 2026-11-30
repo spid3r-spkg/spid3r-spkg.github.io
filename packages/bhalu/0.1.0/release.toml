@@ -1,0 +1,8 @@
+name = "bhalu"
+version = "0.1.0"
+tarball_url = "https://github.com/spid3r-spkg/spid3r-spkg.github.io/releases/download/bhalu-0.1.0/package.tar"
+tarball_sha256 = "890d45b2bf2063a127dc4f32af669e61daff11432fb37d038d02023d8fea6138"
+source_repo = "https://github.com/needyamin/bhalu"
+source_tag = "v0.1.0"
+published_by = "needyamin"
+published_at = "2026-11-30T08:49:28Z"

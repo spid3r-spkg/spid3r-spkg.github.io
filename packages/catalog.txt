@@ -1,4 +1,5 @@
 # Spid3r Package Registry Catalog
 # name	latest	versions	description	categories	targets	license
+bhalu	0.1.0	0.1.0	SPID3R ML — a Scikit-learn-inspired machine learning framework for Spid3r: preprocessing, regression, classification, clustering, ensembles, decomposition, feature engineering, model selection, metrics, anomaly detection, pipelines, explainability and persistence, built on landlord.	ml,data,science,statistics	windows,linux,macos	MIT
 ffmpeg	0.1.0	0.1.0	Full-stack FFmpeg toolkit for Spid3r: universal conversion, trimming, GIFs, thumbnails, screen/camera recording, RTMP/HLS/DASH streaming, subtitles, metadata, loudness normalization, stabilization, parallel batch processing, and a complete fluent ffmpeg/ffprobe command builder	media,cli,video,audio	windows,linux,macos	MIT
 nettools	0.1.2	0.1.0,0.1.1,0.1.2	Cross-platform network diagnostics toolkit & CLI: Ping, Traceroute, TCP Ping, DNS/DoH, Subnet/CIDR math, HTTP/TLS checks, WHOIS/RDAP, and local companion server	net,cli,diagnostics	linux,macos,windows	MIT

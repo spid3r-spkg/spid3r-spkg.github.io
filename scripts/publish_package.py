@@ -49,6 +49,15 @@ RESERVED_PKG_NAMES = {
     "catalog",
     "registry",
     "advisories",
+    "html",
+}
+MAX_DOWNLOAD_BYTES = 25 * 1024 * 1024
+MAX_EXTRACTED_BYTES = 64 * 1024 * 1024
+MAX_ARCHIVE_FILES = 2000
+ALLOWED_ASSET_EXTS = {
+    ".html", ".css", ".js", ".json", ".txt", ".md",
+    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico",
+    ".woff", ".woff2", ".ttf", ".otf",
 }
 FORBIDDEN_WEB_EXTS = {
     ".html",
@@ -169,14 +178,19 @@ def download_repo_tarball(repo: str, tag: str, dest_dir: pathlib.Path, gh_token:
     req = urllib.request.Request(url, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=60) as resp:
-            raw = resp.read()
+            raw = resp.read(MAX_DOWNLOAD_BYTES + 1)
     except urllib.error.HTTPError as exc:
         fail(f"Failed to download {repo}@{tag} from GitHub (HTTP {exc.code}). Ensure the repo is public and tag exists.")
     except Exception as exc:
         fail(f"Failed to download {repo}@{tag}: {exc}")
 
+    if len(raw) > MAX_DOWNLOAD_BYTES:
+        fail(f"Upstream archive exceeds maximum allowed size ({MAX_DOWNLOAD_BYTES // (1024 * 1024)} MiB).")
+
     extract_root = dest_dir / "extracted"
     extract_root.mkdir(parents=True, exist_ok=True)
+    total_bytes = 0
+    file_count = 0
     with tarfile.open(fileobj=io.BytesIO(raw), mode="r:*") as tf:
         top_dirs: set[str] = set()
         for member in tf.getmembers():
@@ -187,11 +201,20 @@ def download_repo_tarball(repo: str, tag: str, dest_dir: pathlib.Path, gh_token:
                 fail(f"Unsafe path in upstream archive: {member.name}")
             top_dirs.add(parts[0])
             if member.isreg():
+                file_count += 1
+                if file_count > MAX_ARCHIVE_FILES:
+                    fail(f"Upstream archive exceeds maximum file count ({MAX_ARCHIVE_FILES}).")
+                if member.size < 0 or (total_bytes + member.size) > MAX_EXTRACTED_BYTES:
+                    fail(f"Upstream archive exceeds maximum extracted size ({MAX_EXTRACTED_BYTES // (1024 * 1024)} MiB).")
                 target = extract_root.joinpath(*parts)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 fobj = tf.extractfile(member)
                 if fobj is not None:
-                    target.write_bytes(fobj.read())
+                    data = fobj.read(MAX_EXTRACTED_BYTES - total_bytes + 1)
+                    total_bytes += len(data)
+                    if total_bytes > MAX_EXTRACTED_BYTES:
+                        fail(f"Upstream archive exceeds maximum extracted size ({MAX_EXTRACTED_BYTES // (1024 * 1024)} MiB).")
+                    target.write_bytes(data)
 
     if len(top_dirs) == 1:
         return extract_root / next(iter(top_dirs))
@@ -334,6 +357,7 @@ def main() -> None:
         action="store_true",
         help="Bypass owners.toml check (only for trusted maintainer workflow_dispatch)",
     )
+    ap.add_argument("--source-dir", default="", help="Optional local package directory (bypasses GitHub download for offline tests)")
     ap.add_argument("--dry-run", action="store_true", help="Validate without writing files or signing")
     args = ap.parse_args()
 
@@ -356,7 +380,12 @@ def main() -> None:
 
     with tempfile.TemporaryDirectory(prefix="spkg-pub-") as tmp:
         tmp_path = pathlib.Path(tmp)
-        repo_dir = download_repo_tarball(repo, tag, tmp_path, gh_token)
+        if args.source_dir.strip():
+            repo_dir = pathlib.Path(args.source_dir).resolve()
+            if not repo_dir.is_dir():
+                fail(f"--source-dir does not exist: {repo_dir}")
+        else:
+            repo_dir = download_repo_tarball(repo, tag, tmp_path, gh_token)
         pkg_root = (repo_dir / subdir) if subdir else repo_dir
 
         manifest_path = pkg_root / "spider.toml"
@@ -380,6 +409,17 @@ def main() -> None:
         if not SEMVER_RE.fullmatch(pkg_ver):
             fail(f"Invalid semver version '{pkg_ver}' in spider.toml.")
 
+        # Typosquat / normalized-name collision guard (e.g. net-tools vs net_tools).
+        norm_name = pkg_name.replace("-", "_")
+        if root.is_dir():
+            for existing_dir in root.iterdir():
+                if existing_dir.is_dir() and existing_dir.name != pkg_name:
+                    if existing_dir.name.replace("-", "_") == norm_name:
+                        fail(
+                            f"Package name '{pkg_name}' collides with existing package '{existing_dir.name}' "
+                            "(normalized hyphen/underscore collision)."
+                        )
+
         tag_norm = tag[1:] if tag.startswith("v") else tag
         if tag_norm != pkg_ver and tag != f"{pkg_name}-{pkg_ver}" and tag != f"{pkg_name}-v{pkg_ver}":
             fail(
@@ -390,6 +430,28 @@ def main() -> None:
         src_dir = pkg_root / "src"
         if not src_dir.is_dir():
             fail(f"src/ directory not found in {repo}@{tag}.")
+
+        # Validate [package].entry exists inside src/ when specified.
+        entry_rel = str(pkg_meta.get("entry", "")).strip().replace("\\", "/")
+        if entry_rel:
+            validate_safe_rel_path(entry_rel)
+            if not entry_rel.startswith("src/"):
+                fail(f"[package].entry must reside inside src/: '{entry_rel}'.")
+            if not (pkg_root / entry_rel).is_file():
+                fail(f"[package].entry file does not exist: '{entry_rel}'.")
+
+        # Validate [bin] targets (if any) exist inside src/ and are .matrix/.mt files.
+        bin_table = manifest.get("bin")
+        if isinstance(bin_table, dict):
+            for bname, bpath in bin_table.items():
+                if not PKG_NAME_RE.fullmatch(str(bname).strip()):
+                    fail(f"Invalid [bin] command name: '{bname}'.")
+                brel = str(bpath).strip().replace("\\", "/")
+                validate_safe_rel_path(brel)
+                if not brel.startswith("src/") or not (brel.endswith(".matrix") or brel.endswith(".mt")):
+                    fail(f"[bin].{bname} must point to a .matrix/.mt file inside src/: '{brel}'.")
+                if not (pkg_root / brel).is_file():
+                    fail(f"[bin].{bname} target file does not exist: '{brel}'.")
 
         src_files = sorted(p for p in src_dir.rglob("*") if p.is_file())
         if not src_files:
@@ -404,6 +466,15 @@ def main() -> None:
             rel = f.relative_to(pkg_root).as_posix()
             validate_safe_rel_path(rel)
             tar_files[rel] = f.read_bytes()
+
+        assets_dir = pkg_root / "assets"
+        if assets_dir.is_dir():
+            for af in sorted(p for p in assets_dir.rglob("*") if p.is_file()):
+                rel = af.relative_to(pkg_root).as_posix()
+                validate_safe_rel_path(rel)
+                if af.suffix.lower() not in ALLOWED_ASSET_EXTS:
+                    fail(f"Forbidden file type in assets/ (only safe static UI assets allowed): {rel}")
+                tar_files[rel] = af.read_bytes()
 
         pkg_dir = root / pkg_name
         ver_dir = pkg_dir / pkg_ver

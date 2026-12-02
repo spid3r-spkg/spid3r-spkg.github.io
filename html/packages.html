@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <title>All Packages — Spid3r Package Registry</title>
+  <link rel="icon" type="image/png" href="../assets/spid3r.png" />
+  <link rel="stylesheet" href="../assets/css/registry.css" />
+</head>
+<body data-page="packages">
+  <header id="site-header"></header>
+
+  <main class="container">
+    <div class="section-head mt-0">
+      <div>
+        <h2>All Packages</h2>
+        <p id="pkgSummary">Loading catalog…</p>
+      </div>
+      <div class="flex-row">
+        <button type="button" class="btn sm" id="viewToggleBtn">List View</button>
+        <a class="btn sm primary" href="./publish.html">+ Publish Package</a>
+      </div>
+    </div>
+
+    <section class="filter-bar">
+      <div class="filter-row">
+        <input id="pkgSearchInput" type="search" placeholder="Filter by name, description, category, or license… (press /)" aria-label="Filter packages" />
+        <select id="targetFilter" aria-label="Filter by target">
+          <option value="">All Targets</option>
+          <option value="windows">windows</option>
+          <option value="linux">linux</option>
+          <option value="macos">macos</option>
+        </select>
+        <select id="licenseFilter" aria-label="Filter by license">
+          <option value="">All Licenses</option>
+        </select>
+        <select id="sortSelect" aria-label="Sort packages">
+          <option value="name">Sort: Name (A–Z)</option>
+          <option value="releases">Sort: Most Releases</option>
+          <option value="latest">Sort: Highest Version</option>
+        </select>
+        <button type="button" class="btn sm" id="clearFiltersBtn">Reset</button>
+      </div>
+      <div class="pills" id="categoryPills"></div>
+    </section>
+
+    <section class="pkg-grid" id="allPkgGrid">
+      <div class="empty">Loading packages…</div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script src="../assets/js/registry-core.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script src="../assets/js/page-packages.js"></script>
+</body>
+</html>

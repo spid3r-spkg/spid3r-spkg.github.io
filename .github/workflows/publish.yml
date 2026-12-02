@@ -71,6 +71,9 @@ jobs:
         run: |
           import os, re, sys
 
+          def clean_line(val: str) -> str:
+              return (val or "").replace("\r", "").replace("\n", "").strip()
+
           def parse_issue_form(body: str) -> dict[str, str]:
               sections = {}
               parts = re.split(r"(?m)^###\s+(.+?)\s*$", body or "")
@@ -79,7 +82,7 @@ jobs:
                   val = parts[i + 1].strip() if i + 1 < len(parts) else ""
                   if val.lower() == "_no response_":
                       val = ""
-                  sections[heading] = val.splitlines()[0].strip() if val else ""
+                  sections[heading] = clean_line(val.splitlines()[0]) if val else ""
               return sections
 
           event = os.environ["EVENT_NAME"]
@@ -91,19 +94,19 @@ jobs:
               repo = fields.get("github repository", "")
               tag = fields.get("git tag", "")
               subdir = fields.get("package subdirectory (optional)", "")
-              actor = os.environ.get("ISSUE_USER", "")
+              actor = clean_line(os.environ.get("ISSUE_USER", ""))
           elif event == "workflow_dispatch":
-              repo = os.environ.get("INPUT_REPO", "")
-              tag = os.environ.get("INPUT_TAG", "")
-              subdir = os.environ.get("INPUT_SUBDIR", "")
-              actor = os.environ.get("GH_ACTOR", "")
-              allow_maintainer = os.environ.get("INPUT_ALLOW_MAINTAINER", "false")
+              repo = clean_line(os.environ.get("INPUT_REPO", ""))
+              tag = clean_line(os.environ.get("INPUT_TAG", ""))
+              subdir = clean_line(os.environ.get("INPUT_SUBDIR", ""))
+              actor = clean_line(os.environ.get("GH_ACTOR", ""))
+              allow_maintainer = clean_line(os.environ.get("INPUT_ALLOW_MAINTAINER", "false")).lower()
           elif event == "repository_dispatch":
-              repo = os.environ.get("DISPATCH_REPO", "")
-              tag = os.environ.get("DISPATCH_TAG", "")
-              subdir = os.environ.get("DISPATCH_SUBDIR", "")
-              actor = os.environ.get("DISPATCH_ACTOR", "") or os.environ.get("GH_ACTOR", "")
-              tarball_url = os.environ.get("DISPATCH_TARBALL_URL", "")
+              repo = clean_line(os.environ.get("DISPATCH_REPO", ""))
+              tag = clean_line(os.environ.get("DISPATCH_TAG", ""))
+              subdir = clean_line(os.environ.get("DISPATCH_SUBDIR", ""))
+              actor = clean_line(os.environ.get("DISPATCH_ACTOR", "")) or clean_line(os.environ.get("GH_ACTOR", ""))
+              tarball_url = clean_line(os.environ.get("DISPATCH_TARBALL_URL", ""))
 
           if not repo or not tag or not actor:
               sys.exit(f"Missing required publish fields (repo={repo!r}, tag={tag!r}, actor={actor!r}).")
@@ -114,56 +117,78 @@ jobs:
               fh.write(f"subdir={subdir}\n")
               fh.write(f"actor={actor}\n")
               fh.write(f"tarball_url={tarball_url}\n")
-              fh.write(f"allow_maintainer={allow_maintainer}\n")
+              fh.write(f"allow_maintainer={'true' if allow_maintainer == 'true' else 'false'}\n")
 
       - name: Build, validate, and sign thin-index metadata
         id: build
         env:
           REGISTRY_SIGN_KEY: ${{ secrets.REGISTRY_SIGN_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REQ_REPO: ${{ steps.req.outputs.repo }}
+          REQ_TAG: ${{ steps.req.outputs.tag }}
+          REQ_SUBDIR: ${{ steps.req.outputs.subdir }}
+          REQ_ACTOR: ${{ steps.req.outputs.actor }}
+          REQ_TARBALL_URL: ${{ steps.req.outputs.tarball_url }}
+          ALLOW_MAINTAINER: ${{ steps.req.outputs.allow_maintainer }}
+          REGISTRY_REPO: ${{ github.repository }}
         run: |
           mkdir -p /tmp/spkg-out
-          ALLOW_FLAG=""
-          if [ "${{ steps.req.outputs.allow_maintainer }}" = "true" ]; then
-            ALLOW_FLAG="--allow-maintainer"
+          ARGS=(
+            --repo "$REQ_REPO"
+            --tag "$REQ_TAG"
+            --actor "$REQ_ACTOR"
+            --subdir "$REQ_SUBDIR"
+            --registry-root packages
+            --registry-repo "$REGISTRY_REPO"
+            --tarball-url "$REQ_TARBALL_URL"
+            --out-tarball /tmp/spkg-out/package.tar
+            --out-json /tmp/spkg-out/summary.json
+          )
+          if [ "$ALLOW_MAINTAINER" = "true" ]; then
+            ARGS+=(--allow-maintainer)
           fi
-          python3 scripts/publish_package.py \
-            --repo "${{ steps.req.outputs.repo }}" \
-            --tag "${{ steps.req.outputs.tag }}" \
-            --actor "${{ steps.req.outputs.actor }}" \
-            --subdir "${{ steps.req.outputs.subdir }}" \
-            --registry-root packages \
-            --registry-repo "${{ github.repository }}" \
-            --tarball-url "${{ steps.req.outputs.tarball_url }}" \
-            --out-tarball /tmp/spkg-out/package.tar \
-            --out-json /tmp/spkg-out/summary.json \
-            $ALLOW_FLAG
+          python3 scripts/publish_package.py "${ARGS[@]}"
 
           python3 - <<'PY'
           import json, os
           s = json.load(open("/tmp/spkg-out/summary.json", encoding="utf-8"))
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
               for k in ("name", "version", "release_tag", "tarball_url", "tarball_sha256"):
-                  fh.write(f"{k}={s[k]}\n")
+                  val = str(s[k]).replace("\r", "").replace("\n", "")
+                  fh.write(f"{k}={val}\n")
               fh.write(f"external_tarball={'true' if s.get('external_tarball') else 'false'}\n")
           PY
+
+      - name: Verify signed registry integrity before publishing release
+        run: python3 scripts/verify_registry.py
 
       - name: Upload immutable package.tar to GitHub Release
         if: steps.build.outputs.external_tarball != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REL_TAG: ${{ steps.build.outputs.release_tag }}
+          PKG_NAME: ${{ steps.build.outputs.name }}
+          PKG_VER: ${{ steps.build.outputs.version }}
+          REQ_REPO: ${{ steps.req.outputs.repo }}
+          REQ_TAG: ${{ steps.req.outputs.tag }}
+          TAR_SHA: ${{ steps.build.outputs.tarball_sha256 }}
         run: |
-          gh release create "${{ steps.build.outputs.release_tag }}" \
+          NOTES=$(printf 'Immutable release archive for `%s@%s` (source: `%s@%s`, sha256: `%s`).' \
+            "$PKG_NAME" "$PKG_VER" "$REQ_REPO" "$REQ_TAG" "$TAR_SHA")
+          gh release create "$REL_TAG" \
             /tmp/spkg-out/package.tar \
-            --title "${{ steps.build.outputs.name }} v${{ steps.build.outputs.version }}" \
-            --notes "Immutable release archive for \`${{ steps.build.outputs.name }}@${{ steps.build.outputs.version }}\` (source: \`${{ steps.req.outputs.repo }}@${{ steps.req.outputs.tag }}\`, sha256: \`${{ steps.build.outputs.tarball_sha256 }}\`)."
+            --title "${PKG_NAME} v${PKG_VER}" \
+            --notes "$NOTES"
 
       - name: Commit signed thin-index metadata to main
+        env:
+          PKG_NAME: ${{ steps.build.outputs.name }}
+          PKG_VER: ${{ steps.build.outputs.version }}
         run: |
           git config user.name "spid3r-spkg-bot"
           git config user.email "spid3r-spkg-bot@users.noreply.github.com"
-          git add "packages/${{ steps.build.outputs.name }}" packages/catalog.txt packages/catalog.txt.sig
-          git commit -m "Publish ${{ steps.build.outputs.name }}@${{ steps.build.outputs.version }} (thin index)"
+          git add -- "packages/${PKG_NAME}" packages/catalog.txt packages/catalog.txt.sig
+          git commit -m "Publish ${PKG_NAME}@${PKG_VER} (thin index)"
           git push origin HEAD:main
 
       - name: Comment and close issue on success
@@ -176,8 +201,8 @@ jobs:
           TAR_SHA: ${{ steps.build.outputs.tarball_sha256 }}
           ISSUE_NUM: ${{ github.event.issue.number }}
         run: |
-          BODY=$(printf "Published **%s@%s** to the Spid3r Package Registry!\n\n- **Install:** \`spkg install %s==%s\`\n- **Tarball:** %s\n- **Tarball SHA-256:** \`%s\`\n- **Portal:** https://spid3r-spkg.github.io/#pkg/%s/%s\n" \
-            "$PKG_NAME" "$PKG_VER" "$PKG_NAME" "$PKG_VER" "$TAR_URL" "$TAR_SHA" "$PKG_NAME" "$PKG_VER")
+          BODY=$(printf "Published **%s@%s** to the Spid3r Package Registry!\n\n- **Install (SPKM):** \`spkm add %s@%s\`\n- **Install (SPKG):** \`spkg install %s==%s\`\n- **Tarball:** %s\n- **Tarball SHA-256:** \`%s\`\n- **Portal:** https://spid3r-spkg.github.io/html/package.html?name=%s&version=%s\n" \
+            "$PKG_NAME" "$PKG_VER" "$PKG_NAME" "$PKG_VER" "$PKG_NAME" "$PKG_VER" "$TAR_URL" "$TAR_SHA" "$PKG_NAME" "$PKG_VER")
           gh issue comment "$ISSUE_NUM" --body "$BODY"
           gh issue close "$ISSUE_NUM" --reason completed
 
@@ -185,5 +210,7 @@ jobs:
         if: failure() && github.event_name == 'issues'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUM: ${{ github.event.issue.number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          gh issue comment "${{ github.event.issue.number }}" --body "Publish failed. Please inspect the [workflow run logs](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) for the exact validation error, fix your tag or repository, and submit again."
+          gh issue comment "$ISSUE_NUM" --body "Publish failed. Please inspect the [workflow run logs](${RUN_URL}) for the exact validation error, fix your tag or repository, and submit again."

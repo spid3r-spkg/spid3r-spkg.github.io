@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <title>Spid3r Package Registry — Official Packages for Spid3r</title>
+  <link rel="icon" type="image/png" href="../assets/spid3r.png" />
+  <link rel="stylesheet" href="../assets/css/registry.css" />
+</head>
+<body data-page="home">
+  <header id="site-header"></header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <span class="tag ok" id="heroSigTag"><span class="dot"></span>Ed25519 Signed Thin-Index</span>
+        <h1>Official Package Registry for the Spid3r Language</h1>
+        <p class="lead">
+          Discover, verify, and install signed packages directly from <strong><code>spkm-gui</code></strong>,
+          <strong><code>spkm</code></strong>, or <strong><code>spkg</code></strong> — immutable releases,
+          SHA-256 lockfiles, and zero install-time build scripts.
+        </p>
+        <form class="hero-search" id="heroSearchForm">
+          <input id="heroSearchInput" type="search" placeholder="Search packages (e.g. nettools, bhalu, ffmpeg, landlord)…" aria-label="Search packages" />
+          <button type="submit" class="btn primary">Browse Packages</button>
+          <a href="./publish.html" class="btn">Publish Package</a>
+        </form>
+      </div>
+      <div>
+        <pre data-lang="bash" data-title="Quick Start (spkm / spkg)"># Install via self-hosted SPKM CLI (or open spkm-gui)
+spkm init my_app && cd my_app
+spkm add nettools
+spkm verify && spkm audit
+
+# Or via built-in spkg CLI
+spkg install nettools
+spkg tool install nettools</pre>
+      </div>
+    </section>
+
+    <section class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
+        <div>
+          <div class="kpi-l">Packages</div>
+          <div class="kpi-v" id="kpiPkgs">…</div>
+          <div class="kpi-s">Verified in catalog</div>
+        </div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-ico blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></div>
+        <div>
+          <div class="kpi-l">Releases</div>
+          <div class="kpi-v" id="kpiVers">…</div>
+          <div class="kpi-s">Immutable versions</div>
+        </div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+        <div>
+          <div class="kpi-l">Signature</div>
+          <div class="kpi-v" id="kpiTrust">Checking…</div>
+          <div class="kpi-s">WebCrypto Ed25519</div>
+        </div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-ico warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+        <div>
+          <div class="kpi-l">Advisories</div>
+          <div class="kpi-v" id="kpiAdv">0</div>
+          <div class="kpi-s"><a href="./security.html">Security Center →</a></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-head">
+      <div>
+        <h2>Featured Packages</h2>
+        <p>Live from <code>packages/catalog.txt</code> — compatible with <code>spkm</code>, <code>spkm-gui</code>, and <code>spkg</code>.</p>
+      </div>
+      <a class="btn soft" href="./packages.html">View All Packages →</a>
+    </div>
+    <section class="pkg-grid" id="featuredGrid">
+      <div class="empty">Loading package catalog…</div>
+    </section>
+
+    <div class="section-head">
+      <div>
+        <h2>Connected Ecosystem</h2>
+        <p>One registry protocol powering desktop GUI, CLI, CI, and browser inspection.</p>
+      </div>
+    </div>
+    <section class="grid-3">
+      <div class="card">
+        <h3>SPKM Desktop GUI (<code>spkm-gui</code>)</h3>
+        <p class="pkg-desc">Bundled with Spid3r Control Panel. Manage global or project workspaces, browse folders instantly, inspect signatures, and update or roll back packages in one click.</p>
+        <p><a class="btn sm" href="./docs.html#spkm-gui">GUI Guide →</a></p>
+      </div>
+      <div class="card">
+        <h3>Publish Without Cloning</h3>
+        <p class="pkg-desc">Keep your source in your own GitHub repo. Tag a release, validate with our preflight checker, and open one Publish issue — GitHub Actions builds, mirrors, and signs automatically.</p>
+        <p><a class="btn sm primary" href="./publish.html">Publish a Package →</a></p>
+      </div>
+      <div class="card">
+        <h3>Cryptographic Trust</h3>
+        <p class="pkg-desc">Every catalog, index, manifest digest, tree SHA-256, and release descriptor is signed with Ed25519. Pin <code>packages.trust_pk</code> in <code>spid3r.ini</code> for fail-closed CI builds.</p>
+        <p><a class="btn sm" href="./security.html">Security &amp; Pinning →</a></p>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script src="../assets/js/registry-core.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script src="../assets/js/page-home.js"></script>
+</body>
+</html>

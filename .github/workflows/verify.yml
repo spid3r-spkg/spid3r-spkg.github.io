@@ -13,19 +13,23 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
       - name: Reject committed private signing keys
         run: |
           if find . -maxdepth 5 -name "*.key" | grep -q .; then
             echo "ERROR: Private signing key files (*.key / registry.key) must never be committed!"
             exit 1
           fi
+
       - name: Enforce release immutability on Pull Requests
         if: github.event_name == 'pull_request'
         shell: python3 {0}
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          import subprocess, sys
+          import os, subprocess, sys
 
-          base = "${{ github.event.pull_request.base.sha }}"
+          base = os.environ["BASE_SHA"]
           out = subprocess.check_output(["git", "diff", "--name-status", base, "HEAD"], text=True)
           protected = {
               "registry.pub", "registry.toml", "registry.toml.sig",
@@ -42,204 +46,12 @@ jobs:
               if segs[0] == "packages" and len(segs) >= 4 and status != "A":
                   sys.exit(f"Release immutability violation: PR tried to {status} existing published path {path}")
           print("PR release immutability verified.")
-      - name: Validate packages, hashes, Ed25519 signatures, and tar parity
-        shell: python3 {0}
-        run: |
-          import hashlib, pathlib, re, subprocess, sys, tarfile
 
-          try:
-              from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
-          except ImportError:
-              subprocess.check_call([sys.executable, "-m", "pip", "install", "--quiet", "cryptography"])
-              from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+      - name: Set up Python & cryptography
+        run: python3 -m pip install --quiet cryptography
 
-          RESERVED = {"CON", "PRN", "AUX", "NUL"} | {f"COM{i}" for i in range(1, 10)} | {f"LPT{i}" for i in range(1, 10)}
-          repo_root = pathlib.Path(".")
-          pkg_root = repo_root / "packages"
-          if not pkg_root.is_dir():
-              sys.exit("packages/ directory is missing")
+      - name: Verify cryptographic thin index and portal HTML integrity
+        run: python3 scripts/verify_registry.py
 
-          pub_path = repo_root / "registry.pub"
-          if not pub_path.is_file():
-              sys.exit("registry.pub is missing")
-          pub_hex = pub_path.read_text(encoding="utf-8").strip()
-          if not re.fullmatch(r"[0-9a-fA-F]{64}", pub_hex):
-              sys.exit(f"registry.pub must be 64 hex chars, got {pub_hex!r}")
-          pub_key = Ed25519PublicKey.from_public_bytes(bytes.fromhex(pub_hex))
-
-          pkg_pub = pkg_root / "registry.pub"
-          if not pkg_pub.is_file() or pkg_pub.read_text(encoding="utf-8").strip().lower() != pub_hex.lower():
-              sys.exit("packages/registry.pub is missing or does not match root registry.pub")
-
-          def verify_sig(data_path: pathlib.Path, required: bool = True) -> None:
-              sig_path = data_path.with_name(data_path.name + ".sig")
-              if not sig_path.is_file():
-                  if required:
-                      sys.exit(f"{data_path}: missing required signature {sig_path.name}")
-                  return
-              sig_hex = sig_path.read_text(encoding="utf-8").strip()
-              if not re.fullmatch(r"[0-9a-fA-F]{128}", sig_hex):
-                  sys.exit(f"{sig_path}: invalid 64-byte hex signature")
-              try:
-                  pub_key.verify(bytes.fromhex(sig_hex), data_path.read_bytes())
-              except Exception as exc:
-                  sys.exit(f"{sig_path}: Ed25519 signature verification failed ({exc})")
-
-          for reg_toml_path in (repo_root / "registry.toml", pkg_root / "registry.toml"):
-              if not reg_toml_path.is_file():
-                  sys.exit(f"{reg_toml_path} is missing")
-              reg_toml_text = reg_toml_path.read_text(encoding="utf-8")
-              m_pk = re.search(r'^public_key\s*=\s*"([^"]+)"', reg_toml_text, re.M)
-              if not m_pk or m_pk.group(1).strip().lower() != pub_hex.lower():
-                  sys.exit(f"{reg_toml_path} public_key does not match registry.pub")
-              verify_sig(reg_toml_path, required=True)
-
-          catalog_path = pkg_root / "catalog.txt"
-          if not catalog_path.is_file():
-              sys.exit("packages/catalog.txt is missing")
-          verify_sig(catalog_path, required=True)
-
-          adv_path = pkg_root / "advisories.txt"
-          if adv_path.is_file():
-              verify_sig(adv_path, required=True)
-
-          pkg_dirs = sorted(
-              d for d in pkg_root.iterdir()
-              if d.is_dir() and not d.name.startswith(".")
-          )
-
-          def tree_hash(src_dir: pathlib.Path) -> str:
-              files = sorted(p for p in src_dir.rglob("*") if p.is_file())
-              h = hashlib.sha256()
-              for f in files:
-                  rel = f.relative_to(src_dir).as_posix().encode("utf-8")
-                  h.update(rel)
-                  h.update(b"\x00")
-                  h.update(f.read_bytes())
-                  h.update(b"\x00")
-              return h.hexdigest()
-
-          def manifest_and_tree_digest(manifest_bytes: bytes, sha_hex: str) -> str:
-              h = hashlib.sha256()
-              h.update(b"spid3r-release-v1\x00")
-              h.update(manifest_bytes)
-              h.update(b"\x00")
-              h.update(sha_hex.strip().encode("utf-8"))
-              h.update(b"\x00")
-              return h.hexdigest()
-
-          def verify_tar_parity(tar_path: pathlib.Path, expected_files: dict[str, bytes]) -> None:
-              seen_lower = set()
-              actual_files: dict[str, bytes] = {}
-              with tarfile.open(tar_path, "r") as tf:
-                  for member in tf.getmembers():
-                      if member.type in (tarfile.XHDTYPE, tarfile.XGLTYPE, tarfile.GNUTYPE_LONGNAME, tarfile.GNUTYPE_LONGLINK):
-                          sys.exit(f"{tar_path}: unsupported PAX/GNU extended header ({member.name})")
-                      if member.islnk() or member.issym() or ":" in member.name or "\\" in member.name or member.name.startswith("/"):
-                          sys.exit(f"{tar_path}: unsafe member {member.name}")
-                      if not (member.isreg() or member.isdir()):
-                          sys.exit(f"{tar_path}: unsupported member type for {member.name}")
-                      parts = pathlib.PurePosixPath(member.name).parts
-                      if ".." in parts or not parts:
-                          sys.exit(f"{tar_path}: traversal/empty path {member.name}")
-                      for part in parts:
-                          stem = part.split(".")[0].upper()
-                          if stem in RESERVED or part.endswith(".") or part.endswith(" "):
-                              sys.exit(f"{tar_path}: invalid/reserved name {member.name}")
-                      norm = "/".join(parts)
-                      low = norm.lower()
-                      if low in seen_lower:
-                          sys.exit(f"{tar_path}: case-colliding member {member.name}")
-                      seen_lower.add(low)
-                      if member.isreg():
-                          fobj = tf.extractfile(member)
-                          actual_files[norm] = fobj.read() if fobj is not None else b""
-              if set(actual_files.keys()) != set(expected_files.keys()):
-                  extra = sorted(set(actual_files.keys()) - set(expected_files.keys()))
-                  missing = sorted(set(expected_files.keys()) - set(actual_files.keys()))
-                  sys.exit(f"{tar_path}: archive file set mismatch (extra={extra}, missing={missing})")
-              for k, exp_bytes in expected_files.items():
-                  if actual_files[k] != exp_bytes:
-                      sys.exit(f"{tar_path}: archive content mismatch for '{k}'")
-
-          catalog_names = set()
-          for line in catalog_path.read_text(encoding="utf-8").splitlines():
-              s = line.strip()
-              if s and not s.startswith("#"):
-                  catalog_names.add(s.split("\t")[0].strip())
-
-          FORBIDDEN_WEB_EXTS = {".html", ".htm", ".xhtml", ".js", ".mjs", ".cjs", ".css", ".svg", ".php", ".wasm"}
-          for pkg in pkg_dirs:
-              for f in pkg.rglob("*"):
-                  if f.is_file() and f.suffix.lower() in FORBIDDEN_WEB_EXTS:
-                      sys.exit(f"{f}: forbidden web/script file inside package directory")
-              idx = pkg / "index.txt"
-              if not idx.is_file():
-                  sys.exit(f"{pkg}: missing index.txt")
-              verify_sig(idx, required=True)
-              yanked = pkg / "yanked.txt"
-              if yanked.is_file():
-                  verify_sig(yanked, required=True)
-              versions = [v.strip() for v in idx.read_text(encoding="utf-8").splitlines() if v.strip() and not v.strip().startswith("#")]
-              if not versions:
-                  sys.exit(f"{pkg}/index.txt has no versions")
-              if pkg.name not in catalog_names:
-                  sys.exit(f"{pkg.name} missing from packages/catalog.txt")
-              owners_path = pkg / "owners.toml"
-              if owners_path.is_file():
-                  owners_txt = owners_path.read_text(encoding="utf-8-sig")
-                  if not re.search(r'^github_users\s*=\s*\[', owners_txt, re.M):
-                      sys.exit(f"{owners_path}: missing github_users array")
-              for ver in versions:
-                  vdir = pkg / ver
-                  release_toml_path = vdir / "release.toml"
-                  if release_toml_path.is_file():
-                      for req in ("spider.toml", "release.toml", "release.toml.sig", "sha256.txt", "sha256.txt.sig", "manifest.sha256", "manifest.sha256.sig"):
-                          if not (vdir / req).is_file():
-                              sys.exit(f"{vdir}: missing {req}")
-                      verify_sig(release_toml_path, required=True)
-                      rt_txt = release_toml_path.read_text(encoding="utf-8")
-                      m_name = re.search(r'^name\s*=\s*"([^"]+)"', rt_txt, re.M)
-                      m_ver = re.search(r'^version\s*=\s*"([^"]+)"', rt_txt, re.M)
-                      m_url = re.search(r'^tarball_url\s*=\s*"([^"]+)"', rt_txt, re.M)
-                      m_tsha = re.search(r'^tarball_sha256\s*=\s*"([0-9a-fA-F]{64})"', rt_txt, re.M)
-                      if not m_name or m_name.group(1) != pkg.name:
-                          sys.exit(f"{release_toml_path}: name mismatch")
-                      if not m_ver or m_ver.group(1) != ver:
-                          sys.exit(f"{release_toml_path}: version mismatch")
-                      if not m_url or not m_url.group(1).startswith("https://"):
-                          sys.exit(f"{release_toml_path}: tarball_url must be https://")
-                      if not m_tsha:
-                          sys.exit(f"{release_toml_path}: missing valid 64-hex tarball_sha256")
-                      expected = (vdir / "sha256.txt").read_text(encoding="utf-8").strip()
-                      if not re.fullmatch(r"[0-9a-fA-F]{64}", expected):
-                          sys.exit(f"{vdir}: sha256.txt must be 64 hex chars")
-                      verify_sig(vdir / "sha256.txt", required=True)
-                      manifest_bytes = (vdir / "spider.toml").read_bytes()
-                      msha_declared = (vdir / "manifest.sha256").read_text(encoding="utf-8").strip()
-                      msha_computed = manifest_and_tree_digest(manifest_bytes, expected)
-                      if msha_declared != msha_computed:
-                          sys.exit(f"{vdir}: manifest.sha256 mismatch ({msha_declared} != {msha_computed})")
-                      verify_sig(vdir / "manifest.sha256", required=True)
-                  else:
-                      for req in ("spider.toml", "sha256.txt", "sha256.txt.sig", "manifest.sha256", "manifest.sha256.sig", "package.tar"):
-                          if not (vdir / req).is_file():
-                              sys.exit(f"{vdir}: missing {req}")
-                      expected = (vdir / "sha256.txt").read_text(encoding="utf-8").strip()
-                      actual = tree_hash(vdir / "src")
-                      if expected != actual:
-                          sys.exit(f"{vdir}: sha256.txt mismatch ({expected} != {actual})")
-                      verify_sig(vdir / "sha256.txt", required=True)
-                      manifest_bytes = (vdir / "spider.toml").read_bytes()
-                      msha_declared = (vdir / "manifest.sha256").read_text(encoding="utf-8").strip()
-                      msha_computed = manifest_and_tree_digest(manifest_bytes, actual)
-                      if msha_declared != msha_computed:
-                          sys.exit(f"{vdir}: manifest.sha256 mismatch ({msha_declared} != {msha_computed})")
-                      verify_sig(vdir / "manifest.sha256", required=True)
-                      disk_files = {"spider.toml": manifest_bytes}
-                      for p in sorted((vdir / "src").rglob("*")):
-                          if p.is_file():
-                              disk_files[p.relative_to(vdir).as_posix()] = p.read_bytes()
-                      verify_tar_parity(vdir / "package.tar", disk_files)
-
-          print(f"Verified packages/ root ({len(pkg_dirs)} package(s)) and Ed25519 signatures successfully.")
+      - name: Run registry script unit tests
+        run: python3 -m unittest discover -s scripts -p "test_*.py" -v

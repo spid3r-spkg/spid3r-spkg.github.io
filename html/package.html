@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <title>Package — Spid3r Package Registry</title>
+  <link rel="icon" type="image/png" href="../assets/spid3r.png" />
+  <link rel="stylesheet" href="../assets/css/registry.css" />
+</head>
+<body data-page="packages">
+  <header id="site-header"></header>
+
+  <main class="container">
+    <div class="section-head mt-0">
+      <div>
+        <div class="flex-row">
+          <a class="btn sm" href="./packages.html">← All Packages</a>
+          <h2 id="pkgTitle" class="mono-title">Loading…</h2>
+          <span class="tag" id="pkgSigBadge">Verifying…</span>
+        </div>
+        <p id="pkgDesc"></p>
+      </div>
+      <div class="flex-row">
+        <select id="versionSelect" aria-label="Select package version"></select>
+      </div>
+    </div>
+
+    <div id="pkgAlert" class="callout bad hidden"></div>
+
+    <div class="detail-layout">
+      <section class="card">
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="readme">README</button>
+          <button type="button" class="tab-btn" data-tab="install">Install (spkm &amp; spkg)</button>
+          <button type="button" class="tab-btn" data-tab="versions">Versions</button>
+          <button type="button" class="tab-btn" data-tab="manifest">Manifest &amp; Metadata</button>
+        </div>
+        <div id="panel-readme">Loading documentation…</div>
+        <div id="panel-install" class="hidden"></div>
+        <div id="panel-versions" class="hidden"></div>
+        <div id="panel-manifest" class="hidden"></div>
+      </section>
+
+      <aside class="card">
+        <h3 class="h3-tight">Package Metadata</h3>
+        <div class="kv-list">
+          <div class="kv"><span>Version</span><span id="metaVersion">—</span></div>
+          <div class="kv"><span>License</span><span id="metaLicense">—</span></div>
+          <div class="kv"><span>Entry</span><span id="metaEntry">—</span></div>
+          <div class="kv"><span>Targets</span><span id="metaTargets">—</span></div>
+          <div class="kv"><span>Spid3r</span><span id="metaSpid3r">—</span></div>
+          <div class="kv"><span>Publisher</span><span id="metaPublisher">—</span></div>
+          <div class="kv"><span>Published</span><span id="metaPublished">—</span></div>
+          <div class="kv"><span>Source</span><span id="metaSource">—</span></div>
+          <div class="kv"><span>Tree SHA-256</span><span id="metaSha256">—</span></div>
+        </div>
+
+        <h3 class="h3-gap">Ed25519 Verification Chain</h3>
+        <div class="verify-chain" id="verifyChain"></div>
+
+        <h3 class="h3-gap">Raw Artifacts</h3>
+        <div class="pills" id="rawLinks"></div>
+      </aside>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script src="../assets/js/registry-core.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script src="../assets/js/page-package.js"></script>
+</body>
+</html>

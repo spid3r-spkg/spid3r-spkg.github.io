@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <title>Security &amp; Trust Center — Spid3r Package Registry</title>
+  <link rel="icon" type="image/png" href="../assets/spid3r.png" />
+  <link rel="stylesheet" href="../assets/css/registry.css" />
+</head>
+<body data-page="security">
+  <header id="site-header"></header>
+
+  <main class="container">
+    <div class="section-head mt-0">
+      <div>
+        <h2>Security &amp; Trust Center</h2>
+        <p>Live Ed25519 signature verification, trust key pinning, supply-chain guarantees, and security advisories.</p>
+      </div>
+      <span class="tag" id="secLiveBadge">Verifying Registry…</span>
+    </div>
+
+    <section class="grid-2">
+      <div class="card">
+        <h3 class="h3-tight">Official Ed25519 Registry Public Key</h3>
+        <p class="pkg-desc">Pin this key in <code>spid3r.ini</code> or <code>SPKM_TRUST_PK</code> so <code>spkg</code> and <code>spkm</code> fail closed on any missing or tampered signature.</p>
+        <div id="pubKeyBox" class="mt-12"></div>
+        <div class="verify-chain mt-12" id="rootVerifyChain"></div>
+      </div>
+
+      <div class="card">
+        <h3 class="h3-tight">Enforce Fail-Closed Pinning</h3>
+        <p class="pkg-desc">Drop this into your local <code>spid3r.ini</code> (or configure in <strong>Spid3r Control Panel → Config</strong>):</p>
+        <div id="pinIniBox" class="mt-12"></div>
+      </div>
+    </section>
+
+    <section class="card mt-20">
+      <h3 class="h3-tight">Active Security Advisories (<code>packages/advisories.txt</code>)</h3>
+      <div id="advisoriesWrap" class="mt-12">Loading advisories…</div>
+    </section>
+
+    <section class="card mt-20">
+      <h3 class="h3-tight">Supply-Chain Hardening Guarantees</h3>
+      <table class="data-table mt-12">
+        <thead>
+          <tr><th>Control</th><th>Guarantee</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Zero Install Scripts</strong></td><td>Neither <code>spkm</code> nor <code>spkg</code> executes arbitrary code during <code>install</code>, <code>add</code>, or <code>update</code>.</td></tr>
+          <tr><td><strong>Immutable Releases</strong></td><td>Once published, <code>&lt;pkg&gt;/&lt;ver&gt;</code> cannot be overwritten. PR checks enforce immutability; compromised versions are yanked via signed <code>yanked.txt.sig</code>.</td></tr>
+          <tr><td><strong>Deterministic USTAR Archives</strong></td><td>Tarballs strip symlinks, hardlinks, PAX/GNU extensions, traversal paths, case collisions, and Windows-reserved filenames, with strict byte/file limits.</td></tr>
+          <tr><td><strong>Ownership Enforcement</strong></td><td>Only GitHub users listed in <code>packages/&lt;pkg&gt;/owners.toml</code> can publish new versions or yank existing versions.</td></tr>
+          <tr><td><strong>Strict Browser CSP</strong></td><td>Every registry portal page enforces <code>script-src 'self'; style-src 'self'; object-src 'none'</code> with DOM-only (<code>textContent</code>) Markdown rendering.</td></tr>
+        </tbody>
+      </table>
+      <div class="callout blue mt-12">
+        <strong>Reporting a Security Issue:</strong> Report registry or package vulnerabilities privately via
+        <a href="https://github.com/needyamin/spid3r/security/advisories/new" target="_blank" rel="noopener noreferrer">GitHub Security Advisories ↗</a>
+        or email <strong>needyamin@gmail.com</strong> with subject <code>[SECURITY] Spid3r Registry</code>.
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script src="../assets/js/registry-core.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script src="../assets/js/page-security.js"></script>
+</body>
+</html>

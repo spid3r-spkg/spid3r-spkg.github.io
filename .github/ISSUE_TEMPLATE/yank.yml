@@ -1,0 +1,45 @@
+name: Yank / Unyank Version
+description: Mark a published Spid3r package version as yanked (or unyank it) without deleting immutable release artifacts.
+title: "[Yank]: "
+labels: ["yank"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Yanking prevents new projects from selecting a broken or vulnerable version while keeping existing lockfiles reproducible (published release artifacts remain immutable).
+        Only authorized owners listed in `packages/<name>/owners.toml` can yank a version via issue.
+
+  - type: input
+    id: package
+    attributes:
+      label: Package Name
+      description: Exact lowercase package name in the registry (e.g. `nettools`).
+      placeholder: nettools
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Exact published semver version to yank or unyank (e.g. `0.1.0`).
+      placeholder: 0.1.0
+    validations:
+      required: true
+
+  - type: input
+    id: reason
+    attributes:
+      label: Reason
+      description: Brief reason for yanking (e.g. critical bug, security issue, superseded by 0.1.1).
+      placeholder: Superseded by 0.1.1 due to parser regression
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: action
+    attributes:
+      label: Action
+      options:
+        - label: Unyank this version instead (remove it from yanked.txt)
+          required: false

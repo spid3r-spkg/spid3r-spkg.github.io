@@ -1,0 +1,188 @@
+name: Yank / Unyank Package Version
+
+on:
+  issues:
+    types: [opened, labeled]
+  workflow_dispatch:
+    inputs:
+      package:
+        description: "Package name (e.g. nettools)"
+        required: true
+        type: string
+      version:
+        description: "Published semver version (e.g. 0.1.0)"
+        required: true
+        type: string
+      reason:
+        description: "Reason for yanking/unyanking"
+        required: false
+        default: ""
+        type: string
+      unyank:
+        description: "Unyank instead of yank"
+        required: false
+        default: false
+        type: boolean
+      allow_maintainer:
+        description: "Allow maintainer override of owners.toml"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: publish-registry
+  cancel-in-progress: false
+
+jobs:
+  yank:
+    if: >
+      github.event_name != 'issues' ||
+      contains(github.event.issue.labels.*.name, 'yank') ||
+      startsWith(github.event.issue.title, '[Yank]:')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout registry
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python & cryptography
+        run: python3 -m pip install --quiet cryptography
+
+      - name: Parse yank request
+        id: req
+        shell: python3 {0}
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_USER: ${{ github.event.issue.user.login }}
+          INPUT_PACKAGE: ${{ github.event.inputs.package }}
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+          INPUT_REASON: ${{ github.event.inputs.reason }}
+          INPUT_UNYANK: ${{ github.event.inputs.unyank }}
+          INPUT_ALLOW_MAINTAINER: ${{ github.event.inputs.allow_maintainer }}
+          GH_ACTOR: ${{ github.actor }}
+        run: |
+          import os, re, sys
+
+          def clean_line(val: str) -> str:
+              return (val or "").replace("\r", "").replace("\n", "").strip()
+
+          def parse_issue_form(body: str) -> dict[str, str]:
+              sections = {}
+              parts = re.split(r"(?m)^###\s+(.+?)\s*$", body or "")
+              for i in range(1, len(parts), 2):
+                  heading = parts[i].strip().lower()
+                  val = parts[i + 1].strip() if i + 1 < len(parts) else ""
+                  if val.lower() == "_no response_":
+                      val = ""
+                  sections[heading] = val
+              return sections
+
+          event = os.environ["EVENT_NAME"]
+          pkg = ver = reason = actor = ""
+          unyank = "false"
+          allow_maintainer = "false"
+
+          if event == "issues":
+              fields = parse_issue_form(os.environ.get("ISSUE_BODY", ""))
+              pkg = clean_line((fields.get("package name", "").splitlines() or [""])[0])
+              ver = clean_line((fields.get("version", "").splitlines() or [""])[0])
+              reason = clean_line((fields.get("reason", "").splitlines() or [""])[0])
+              actor = clean_line(os.environ.get("ISSUE_USER", ""))
+              action_block = fields.get("action", "")
+              if re.search(r"-\s*\[[xX]\]\s*Unyank", action_block):
+                  unyank = "true"
+          elif event == "workflow_dispatch":
+              pkg = clean_line(os.environ.get("INPUT_PACKAGE", ""))
+              ver = clean_line(os.environ.get("INPUT_VERSION", ""))
+              reason = clean_line(os.environ.get("INPUT_REASON", ""))
+              actor = clean_line(os.environ.get("GH_ACTOR", ""))
+              unyank = "true" if clean_line(os.environ.get("INPUT_UNYANK", "false")).lower() == "true" else "false"
+              allow_maintainer = "true" if clean_line(os.environ.get("INPUT_ALLOW_MAINTAINER", "false")).lower() == "true" else "false"
+
+          if not pkg or not ver or not actor:
+              sys.exit(f"Missing required yank fields (package={pkg!r}, version={ver!r}, actor={actor!r}).")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"package={pkg}\n")
+              fh.write(f"version={ver}\n")
+              fh.write(f"reason={reason}\n")
+              fh.write(f"actor={actor}\n")
+              fh.write(f"unyank={unyank}\n")
+              fh.write(f"allow_maintainer={allow_maintainer}\n")
+
+      - name: Update and sign yanked.txt
+        env:
+          REGISTRY_SIGN_KEY: ${{ secrets.REGISTRY_SIGN_KEY }}
+          REQ_PACKAGE: ${{ steps.req.outputs.package }}
+          REQ_VERSION: ${{ steps.req.outputs.version }}
+          REQ_REASON: ${{ steps.req.outputs.reason }}
+          REQ_ACTOR: ${{ steps.req.outputs.actor }}
+          REQ_UNYANK: ${{ steps.req.outputs.unyank }}
+          ALLOW_MAINTAINER: ${{ steps.req.outputs.allow_maintainer }}
+        run: |
+          ARGS=(
+            --package "$REQ_PACKAGE"
+            --version "$REQ_VERSION"
+            --actor "$REQ_ACTOR"
+            --reason "$REQ_REASON"
+            --registry-root packages
+          )
+          if [ "$REQ_UNYANK" = "true" ]; then
+            ARGS+=(--unyank)
+          fi
+          if [ "$ALLOW_MAINTAINER" = "true" ]; then
+            ARGS+=(--allow-maintainer)
+          fi
+          python3 scripts/yank_package.py "${ARGS[@]}"
+
+      - name: Verify signed registry integrity
+        run: python3 scripts/verify_registry.py
+
+      - name: Commit signed yanked.txt to main
+        env:
+          REQ_PACKAGE: ${{ steps.req.outputs.package }}
+          REQ_VERSION: ${{ steps.req.outputs.version }}
+          REQ_UNYANK: ${{ steps.req.outputs.unyank }}
+        run: |
+          git config user.name "spid3r-spkg-bot"
+          git config user.email "spid3r-spkg-bot@users.noreply.github.com"
+          VERB="Yank"
+          if [ "$REQ_UNYANK" = "true" ]; then
+            VERB="Unyank"
+          fi
+          git add -- "packages/${REQ_PACKAGE}/yanked.txt" "packages/${REQ_PACKAGE}/yanked.txt.sig"
+          git commit -m "${VERB} ${REQ_PACKAGE}@${REQ_VERSION}"
+          git push origin HEAD:main
+
+      - name: Comment and close issue on success
+        if: success() && github.event_name == 'issues'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REQ_PACKAGE: ${{ steps.req.outputs.package }}
+          REQ_VERSION: ${{ steps.req.outputs.version }}
+          REQ_UNYANK: ${{ steps.req.outputs.unyank }}
+          ISSUE_NUM: ${{ github.event.issue.number }}
+        run: |
+          ACTION="yanked"
+          if [ "$REQ_UNYANK" = "true" ]; then
+            ACTION="unyanked"
+          fi
+          BODY=$(printf "Successfully **%s** \`%s@%s\` and re-signed \`yanked.txt.sig\`.\n\n- **Portal:** https://spid3r-spkg.github.io/html/package.html?name=%s&version=%s\n" \
+            "$ACTION" "$REQ_PACKAGE" "$REQ_VERSION" "$REQ_PACKAGE" "$REQ_VERSION")
+          gh issue comment "$ISSUE_NUM" --body "$BODY"
+          gh issue close "$ISSUE_NUM" --reason completed
+
+      - name: Comment on issue on failure
+        if: failure() && github.event_name == 'issues'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUM: ${{ github.event.issue.number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue comment "$ISSUE_NUM" --body "Yank request failed. Please inspect the [workflow run logs](${RUN_URL}) for details (only authorized owners in \`owners.toml\` may yank versions)."

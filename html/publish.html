@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <title>Publish Package — Spid3r Package Registry</title>
+  <link rel="icon" type="image/png" href="../assets/spid3r.png" />
+  <link rel="stylesheet" href="../assets/css/registry.css" />
+</head>
+<body data-page="publish">
+  <header id="site-header"></header>
+
+  <main class="container">
+    <div class="section-head mt-0">
+      <div>
+        <h2>Publish a Spid3r Package</h2>
+        <p>Keep your source in your own public GitHub repository — no forking or cloning the registry required.</p>
+      </div>
+      <a class="btn primary" id="directIssueBtn" href="https://github.com/spid3r-spkg/spid3r-spkg.github.io/issues/new?template=publish.yml" target="_blank" rel="noopener noreferrer">Open Publish Issue ↗</a>
+    </div>
+
+    <section class="grid-3">
+      <div class="card">
+        <span class="tag ok">Step 1</span>
+        <h3 class="h3-gap">Scaffold &amp; Check</h3>
+        <p class="pkg-desc">Create <code>spider.toml</code> and <code>src/</code> with <code>spkm init</code> or <code>spid3r init</code>. Mark exported functions and classes <code>public</code>, and run <code>spid3r check</code> &amp; <code>spid3r test</code>.</p>
+      </div>
+      <div class="card">
+        <span class="tag blue">Step 2</span>
+        <h3 class="h3-gap">Tag Your Release</h3>
+        <p class="pkg-desc">Push a Git tag matching <code>[package].version</code> (for example <code>v0.1.0</code>, <code>0.1.0</code>, or <code>mypkg-0.1.0</code>) to your public GitHub repository.</p>
+      </div>
+      <div class="card">
+        <span class="tag ok">Step 3</span>
+        <h3 class="h3-gap">Submit &amp; Auto-Sign</h3>
+        <p class="pkg-desc">Validate below and click <strong>Launch Pre-filled Issue</strong>. GitHub Actions verifies ownership, mirrors an immutable <code>package.tar</code>, signs with Ed25519, and publishes live.</p>
+      </div>
+    </section>
+
+    <section class="card mt-20">
+      <h3 class="h3-tight">Interactive Preflight Validator &amp; Issue Builder</h3>
+      <p class="pkg-desc">Runs 100% locally in your browser. Checks your repository format, semver tag, package name rules, typosquatting collisions, and <code>spider.toml</code> before you submit.</p>
+
+      <div class="form-grid mt-12">
+        <div class="form-field">
+          <label for="pubRepo">GitHub Repository (owner/repo)</label>
+          <input id="pubRepo" type="text" placeholder="yourname/my-spid3r-pkg" />
+        </div>
+        <div class="form-field">
+          <label for="pubTag">Git Tag</label>
+          <input id="pubTag" type="text" placeholder="v0.1.0" />
+        </div>
+        <div class="form-field">
+          <label for="pubSubdir">Subdirectory (optional)</label>
+          <input id="pubSubdir" type="text" placeholder="Leave blank if spider.toml is at root" />
+        </div>
+      </div>
+
+      <div class="form-field mt-12">
+        <label for="pubToml">Paste your spider.toml (optional — enables full manifest preflight)</label>
+        <textarea id="pubToml" spellcheck="false">[package]
+name = "hello_pkg"
+version = "0.1.0"
+entry = "src/lib.mt"
+description = "Concise one-line summary of your Spid3r package"
+license = "MIT"
+categories = ["utils"]
+targets = ["windows", "linux", "macos"]
+
+[dependencies]</textarea>
+      </div>
+
+      <div class="flex-row mt-12">
+        <button type="button" class="btn primary" id="runPreflightBtn">Validate Preflight</button>
+        <a class="btn blue hidden" id="launchIssueLink" target="_blank" rel="noopener noreferrer">Launch Pre-filled Publish Issue ↗</a>
+        <a class="btn" href="./docs.html#manifest">spider.toml Reference →</a>
+      </div>
+
+      <div class="check-list" id="preflightResults"></div>
+    </section>
+
+    <section class="card mt-20">
+      <h3 class="h3-tight">Release Tagging &amp; Dry-Run Commands</h3>
+      <pre data-lang="bash" data-title="Prepare &amp; Tag Your Package"># 1. Verify locally before tagging
+spid3r check src/lib.mt
+spid3r test
+
+# 2. Tag matching [package].version in spider.toml
+git tag v0.1.0
+git push origin v0.1.0</pre>
+
+      <h3 class="h3-gap">Yanking a Compromised or Broken Version</h3>
+      <p class="pkg-desc">Published versions are immutable and never overwritten. If a release has a critical bug or vulnerability, authorized owners listed in <code>owners.toml</code> can yank it via the <a href="https://github.com/spid3r-spkg/spid3r-spkg.github.io/issues/new?template=yank.yml" target="_blank" rel="noopener noreferrer">Yank Version issue template ↗</a>, which signs <code>yanked.txt.sig</code> automatically.</p>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script src="../assets/js/registry-core.js"></script>
+  <script src="../assets/js/layout.js"></script>
+  <script src="../assets/js/page-publish.js"></script>
+</body>
+</html>

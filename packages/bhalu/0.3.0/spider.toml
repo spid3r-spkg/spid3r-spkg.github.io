@@ -1,0 +1,19 @@
+[package]
+name = "bhalu"
+version = "0.3.0"
+entry = "src/lib.mt"
+description = "SPID3R ML — a Scikit-learn-inspired machine learning framework for Spid3r: preprocessing, regression, classification, clustering, ensembles, decomposition, feature engineering, model selection, metrics, anomaly detection, pipelines, explainability and persistence, built on landlord."
+license = "MIT"
+spid3r = ">=1.0.0"
+categories = ["ml", "data", "science", "statistics"]
+targets = ["windows", "linux", "macos"]
+
+[bin]
+bhalu = "src/cli.mt"
+
+[dependencies]
+# Caret, not ">=": landlord is pre-1.0, so ^0.4.1 means "0.4.x and nothing else".
+# ">=0.4.0" would let a breaking 0.5.0 be pulled into every install of bhalu.
+# 0.4.1 is the floor because 0.4.0 breaks on Spid3r 1.5.5 (type_of(instance)
+# now returns the class name, which landlord's is_array depended on).
+landlord = { version = "^0.4.1" }

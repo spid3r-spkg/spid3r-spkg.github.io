@@ -123,11 +123,22 @@ def semver_key(ver: str) -> tuple[int, int, int, int, str]:
 
 
 def tree_hash(src_dir: pathlib.Path) -> str:
-    files = sorted(p for p in src_dir.rglob("*") if p.is_file())
+    """SHA-256 over a package `src/` tree, matching spid3r's `tree_hash`.
+
+    The installer (src/pkg/hash.rs) hashes every regular file under `src/`
+    with `relative_posix_path \x00 raw_bytes \x00`, ordered by a CASE-SENSITIVE
+    byte-wise sort of the paths. Python's `pathlib` sorting is case-insensitive
+    on Windows, which silently produced a different digest than the installer
+    — every install then failed with a checksum mismatch. Sorting by the
+    relative POSIX string restores byte-exact agreement on every OS.
+    """
+    entries = sorted(
+        ((p.relative_to(src_dir).as_posix(), p) for p in src_dir.rglob("*") if p.is_file()),
+        key=lambda t: t[0],
+    )
     h = hashlib.sha256()
-    for f in files:
-        rel = f.relative_to(src_dir).as_posix().encode("utf-8")
-        h.update(rel)
+    for rel, f in entries:
+        h.update(rel.encode("utf-8"))
         h.update(b"\x00")
         h.update(f.read_bytes())
         h.update(b"\x00")

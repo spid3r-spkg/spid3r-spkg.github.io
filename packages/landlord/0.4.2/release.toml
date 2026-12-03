@@ -1,0 +1,8 @@
+name = "landlord"
+version = "0.4.2"
+tarball_url = "https://github.com/spid3r-spkg/spid3r-spkg.github.io/releases/download/landlord-0.4.2/package.tar"
+tarball_sha256 = "dbc1f0ad9db521ef43672934740b4d2bba7ce8214bdfb0e8dd1e42cd6132c1c5"
+source_repo = "https://github.com/needyamin/landlord"
+source_tag = "v0.4.2"
+published_by = "needyamin"
+published_at = "2026-12-03T02:42:09Z"

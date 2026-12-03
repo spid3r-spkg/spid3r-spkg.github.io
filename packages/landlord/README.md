@@ -839,7 +839,15 @@ landlord/
 
 ## Versioning
 
-`landlord 0.4.0` — requires `spid3r >= 1.0.0`, tested against 1.5.4.
+`landlord 0.4.2` — requires **`spid3r >= 1.5.5`**.
+
+- **0.4.2** — metadata and docs only. The Spid3r floor is now `>= 1.5.5`:
+  0.4.1's exact `is_array` depends on 1.5.5's `type_of(instance)` returning the
+  class name, so on 1.5.4 it would reject every array. No code changed.
+- **0.4.1** — Spid3r 1.5.5 compatibility: `is_array` is
+  `type_of(x) == "NDArray"` (exact, and no exception per scalar probe) and
+  `DataFrame.set_col` tests `"Series"` directly.
+- **0.4.0** — the release before the language changed; see the git history.
 
 ## License
 

@@ -14,28 +14,44 @@
   <main class="container">
     <section class="hero">
       <div>
-        <span class="tag ok" id="heroSigTag"><span class="dot"></span>Ed25519 Signed Thin-Index</span>
-        <h1>Official Package Registry for the Spid3r Language</h1>
+        <span class="tag ok" id="heroSigTag"><span class="dot"></span>Ed25519 Verified Live</span>
+        <h1>Signed packages for <em>Spid3r</em></h1>
         <p class="lead">
-          Discover, verify, and install signed packages directly from <strong><code>spkm-gui</code></strong>,
-          <strong><code>spkm</code></strong>, or <strong><code>spkg</code></strong> immutable releases,
-          SHA-256 lockfiles, and zero install time build scripts.
+          The official registry. Install and publish from <code>spkm-gui</code>, <code>spkm</code> or
+          <code>spkg</code> — every release is immutable and Ed25519-signed.
         </p>
         <form class="hero-search" id="heroSearchForm">
           <input id="heroSearchInput" type="search" placeholder="Search packages" aria-label="Search packages" />
-          <button type="submit" class="btn primary">Browse Packages</button>
-          <a href="./publish.html" class="btn">Publish Package</a>
+          <button type="submit" class="btn primary">Search</button>
+          <a href="./publish.html" class="btn">Publish</a>
         </form>
+        <div class="hero-clients">
+          <a class="client-chip" href="./docs.html#spkm-gui">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2" /><path d="M8 21h8M12 17v4" /></svg>
+            spkm-gui
+          </a>
+          <a class="client-chip" href="./docs.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="m7 9 3 3-3 3M13 15h4" /></svg>
+            spkm
+          </a>
+          <a class="client-chip" href="./docs.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8.5v7L12 21l-9-5.5v-7L12 3l9 5.5Z" /><path d="M3 8.5 12 14l9-5.5M12 14v7" /></svg>
+            spkg
+          </a>
+          <a class="client-chip" href="./security.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.6-3.1 7.8-7.5 9.5-4.4-1.7-7.5-4.9-7.5-9.5V6L12 3Z" /><path d="m9 12 2.2 2.2L15.5 10" /></svg>
+            Ed25519 trust
+          </a>
+        </div>
       </div>
       <div>
-        <pre data-lang="bash" data-title="Quick Start (spkm / spkg)"># Install via self-hosted SPKM CLI (or open spkm-gui)
+        <pre data-lang="bash" data-title="Quick start"># install with spkm, or open spkm-gui
 spkm init my_app && cd my_app
 spkm add nettools
-spkm verify && spkm audit
+spkm verify
 
-# Or via built-in spkg CLI
-spkg install nettools
-spkg tool install nettools</pre>
+# or with spkg
+spkg install nettools</pre>
       </div>
     </section>
 
@@ -76,10 +92,10 @@ spkg tool install nettools</pre>
 
     <div class="section-head">
       <div>
-        <h2>Featured Packages</h2>
-        <p>Live from <code>packages/catalog.txt</code> — compatible with <code>spkm</code>, <code>spkm-gui</code>, and <code>spkg</code>.</p>
+        <h2>Featured packages</h2>
+        <p>Live from <code>packages/catalog.txt</code></p>
       </div>
-      <a class="btn soft" href="./packages.html">View All Packages →</a>
+      <a class="btn soft" href="./packages.html">View all →</a>
     </div>
     <section class="pkg-grid" id="featuredGrid">
       <div class="empty">Loading package catalog…</div>
@@ -87,25 +103,34 @@ spkg tool install nettools</pre>
 
     <div class="section-head">
       <div>
-        <h2>Connected Ecosystem</h2>
-        <p>One registry protocol powering desktop GUI, CLI, CI, and browser inspection.</p>
+        <h2>One protocol, four clients</h2>
+        <p>The same signed index powers desktop, CLI, CI and the browser.</p>
       </div>
     </div>
     <section class="grid-3">
-      <div class="card">
-        <h3>SPKM Desktop GUI (<code>spkm-gui</code>)</h3>
-        <p class="pkg-desc">Bundled with Spid3r Control Panel. Manage global or project workspaces, browse folders instantly, inspect signatures, and update or roll back packages in one click.</p>
-        <p><a class="btn sm" href="./docs.html#spkm-gui">GUI Guide →</a></p>
+      <div class="card eco-card">
+        <span class="eco-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2" /><path d="M8 21h8M12 17v4" /></svg>
+        </span>
+        <h3>SPKM desktop GUI</h3>
+        <p>Browse workspaces, inspect signatures, update or roll back in one click.</p>
+        <p class="eco-link"><a class="btn sm" href="./docs.html#spkm-gui">GUI guide →</a></p>
       </div>
-      <div class="card">
-        <h3>Publish Without Cloning</h3>
-        <p class="pkg-desc">Keep your source in your own GitHub repo. Tag a release, validate with our preflight checker, and open one Publish issue — GitHub Actions builds, mirrors, and signs automatically.</p>
-        <p><a class="btn sm primary" href="./publish.html">Publish a Package →</a></p>
+      <div class="card eco-card">
+        <span class="eco-ico blue">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4" /><path d="m7 9 5-5 5 5" /><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></svg>
+        </span>
+        <h3>Publish without cloning</h3>
+        <p>Keep your repo. Tag it, run preflight, submit — Actions signs and mirrors.</p>
+        <p class="eco-link"><a class="btn sm primary" href="./publish.html">Publish a package →</a></p>
       </div>
-      <div class="card">
-        <h3>Cryptographic Trust</h3>
-        <p class="pkg-desc">Every catalog, index, manifest digest, tree SHA-256, and release descriptor is signed with Ed25519. Pin <code>packages.trust_pk</code> in <code>spid3r.ini</code> for fail-closed CI builds.</p>
-        <p><a class="btn sm" href="./security.html">Security &amp; Pinning →</a></p>
+      <div class="card eco-card">
+        <span class="eco-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.6-3.1 7.8-7.5 9.5-4.4-1.7-7.5-4.9-7.5-9.5V6L12 3Z" /><path d="m9 12 2.2 2.2L15.5 10" /></svg>
+        </span>
+        <h3>Fail-closed trust</h3>
+        <p>Pin <code>packages.trust_pk</code> and CI refuses any unsigned byte.</p>
+        <p class="eco-link"><a class="btn sm" href="./security.html">Security &amp; pinning →</a></p>
       </div>
     </section>
   </main>

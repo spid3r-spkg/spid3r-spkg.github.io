@@ -7,6 +7,32 @@
   var activeCat = '';
   var listMode = false;
 
+  function emptyState(msg) {
+    var wrap = document.createElement('div');
+    wrap.className = 'empty';
+    var ico = document.createElement('div');
+    ico.className = 'empty-ico';
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.6');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    [['circle', { cx: '11', cy: '11', r: '7' }], ['path', { d: 'm20 20-3.5-3.5' }]].forEach(function (spec) {
+      var el = document.createElementNS('http://www.w3.org/2000/svg', spec[0]);
+      Object.keys(spec[1]).forEach(function (k) { el.setAttribute(k, spec[1][k]); });
+      svg.appendChild(el);
+    });
+    ico.appendChild(svg);
+    var txt = document.createElement('div');
+    txt.textContent = msg;
+    wrap.appendChild(ico);
+    wrap.appendChild(txt);
+    return wrap;
+  }
+
   function render() {
     var q = (document.getElementById('pkgSearchInput').value || '').trim().toLowerCase();
     var target = document.getElementById('targetFilter').value;
@@ -30,18 +56,18 @@
       return a.name.localeCompare(b.name);
     });
 
+    var totalReleases = allPackages.reduce(function (n, p) { return n + p.versions.length; }, 0);
     document.getElementById('pkgSummary').textContent =
-      'Showing ' + rows.length + ' of ' + allPackages.length + ' package(s)';
+      rows.length === allPackages.length
+        ? allPackages.length + ' packages · ' + totalReleases + ' releases · Ed25519 signed'
+        : 'Showing ' + rows.length + ' of ' + allPackages.length + ' packages';
 
     var grid = document.getElementById('allPkgGrid');
     grid.className = 'pkg-grid' + (listMode ? ' list-mode' : '');
     grid.textContent = '';
 
     if (!rows.length) {
-      var em = document.createElement('div');
-      em.className = 'empty';
-      em.textContent = 'No packages match your filters.';
-      grid.appendChild(em);
+      grid.appendChild(emptyState('No packages match these filters.'));
       return;
     }
     rows.forEach(function (pkg) { grid.appendChild(R.makePkgCard(pkg)); });
@@ -96,7 +122,7 @@
     var toggleBtn = document.getElementById('viewToggleBtn');
     toggleBtn.addEventListener('click', function () {
       listMode = !listMode;
-      toggleBtn.textContent = listMode ? 'Grid View' : 'List View';
+      toggleBtn.textContent = listMode ? 'Grid view' : 'List view';
       render();
     });
 
@@ -117,10 +143,7 @@
       document.getElementById('pkgSummary').textContent = 'Catalog unavailable';
       var grid = document.getElementById('allPkgGrid');
       grid.textContent = '';
-      var em = document.createElement('div');
-      em.className = 'empty';
-      em.textContent = 'Unable to load packages/catalog.txt.';
-      grid.appendChild(em);
+      grid.appendChild(emptyState('Unable to load packages/catalog.txt.'));
     });
   });
 })();

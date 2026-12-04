@@ -12,37 +12,43 @@
   <header id="site-header"></header>
 
   <main class="container">
-    <div class="section-head mt-0">
+    <section class="page-hero">
       <div>
-        <h2>All Packages</h2>
+        <h2>All packages</h2>
         <p id="pkgSummary">Loading catalog…</p>
       </div>
       <div class="flex-row">
-        <button type="button" class="btn sm" id="viewToggleBtn">List View</button>
-        <a class="btn sm primary" href="./publish.html">+ Publish Package</a>
+        <button type="button" class="btn sm" id="viewToggleBtn">List view</button>
+        <a class="btn sm primary" href="./publish.html">+ Publish package</a>
       </div>
-    </div>
+    </section>
 
     <section class="filter-bar">
+      <div class="filter-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        <input id="pkgSearchInput" type="search" placeholder="Filter packages… (press /)" aria-label="Filter packages" />
+      </div>
       <div class="filter-row">
-        <input id="pkgSearchInput" type="search" placeholder="Filter by name, description, category, or license… (press /)" aria-label="Filter packages" />
         <select id="targetFilter" aria-label="Filter by target">
-          <option value="">All Targets</option>
+          <option value="">All targets</option>
           <option value="windows">windows</option>
           <option value="linux">linux</option>
           <option value="macos">macos</option>
         </select>
         <select id="licenseFilter" aria-label="Filter by license">
-          <option value="">All Licenses</option>
+          <option value="">All licenses</option>
         </select>
         <select id="sortSelect" aria-label="Sort packages">
-          <option value="name">Sort: Name (A–Z)</option>
-          <option value="releases">Sort: Most Releases</option>
-          <option value="latest">Sort: Highest Version</option>
+          <option value="name">Name (A–Z)</option>
+          <option value="releases">Most releases</option>
+          <option value="latest">Highest version</option>
         </select>
         <button type="button" class="btn sm" id="clearFiltersBtn">Reset</button>
       </div>
-      <div class="pills" id="categoryPills"></div>
+      <div class="filter-pills">
+        <span class="filter-label">Categories</span>
+        <div class="pills" id="categoryPills"></div>
+      </div>
     </section>
 
     <section class="pkg-grid" id="allPkgGrid">

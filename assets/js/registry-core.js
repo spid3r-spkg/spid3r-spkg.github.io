@@ -550,16 +550,10 @@
 
     var tags = document.createElement('div');
     tags.className = 'pkg-tags';
-    pkg.categories.slice(0, 4).forEach(function (c) {
+    pkg.categories.slice(0, 2).forEach(function (c) {
       var t = document.createElement('span');
       t.className = 'tag';
       t.textContent = c;
-      tags.appendChild(t);
-    });
-    pkg.targets.forEach(function (tg) {
-      var t = document.createElement('span');
-      t.className = 'tag blue';
-      t.textContent = tg;
       tags.appendChild(t);
     });
     if (pkg.license) {
@@ -568,6 +562,16 @@
       l.textContent = pkg.license;
       tags.appendChild(l);
     }
+
+    var plat = document.createElement('span');
+    plat.className = 'pkg-plat';
+    plat.textContent = pkg.targets.length ? pkg.targets.join(' · ') : 'all platforms';
+    plat.title = 'Supported targets: ' + (pkg.targets.join(', ') || 'all');
+
+    var meta = document.createElement('div');
+    meta.className = 'pkg-meta';
+    meta.appendChild(tags);
+    meta.appendChild(plat);
 
     var foot = document.createElement('div');
     foot.className = 'pkg-foot';
@@ -588,7 +592,7 @@
 
     card.appendChild(top);
     card.appendChild(desc);
-    card.appendChild(tags);
+    card.appendChild(meta);
     card.appendChild(foot);
     return card;
   }

@@ -1016,3 +1016,115 @@ footer {
   .flow-sep { transform: rotate(90deg); }
   .pub-inputs { grid-template-columns: 1fr; }
 }
+
+/* ---------------------------------------------------------------------------
+   Portal pages — overview hero, ecosystem cards, package card refinements
+   --------------------------------------------------------------------------- */
+.page-hero,
+.pub-hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 4px 0 16px;
+}
+.page-hero h2,
+.pub-hero h2 { margin: 0; font: 800 24px/1.15 var(--sans); letter-spacing: -.02em; }
+.page-hero p,
+.pub-hero p { margin: 6px 0 0; color: var(--muted); font-size: 13.5px; }
+
+/* Overview hero */
+.hero { grid-template-columns: 1.35fr 1fr; }
+.hero h1 em {
+  font-style: normal;
+  background: linear-gradient(100deg, #0ea5e9, #1a7f4b 72%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+.hero-clients { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 14px; }
+.client-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  font: 600 11.5px/1 var(--mono);
+  color: var(--muted);
+  transition: border-color .12s, color .12s, background .12s;
+}
+.client-chip:hover { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); text-decoration: none; }
+.client-chip svg { width: 13px; height: 13px; flex-shrink: 0; }
+
+/* Ecosystem cards */
+.eco-card { display: flex; flex-direction: column; gap: 10px; }
+.eco-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.eco-ico.blue { background: var(--blue-soft); border-color: var(--blue-line); color: var(--blue); }
+.eco-ico svg { width: 19px; height: 19px; }
+.eco-card h3 { margin: 0; font: 700 14.5px/1.25 var(--sans); }
+.eco-card p { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+.eco-card .eco-link { margin-top: auto; padding-top: 2px; }
+
+/* Package card: clamp prose, quiet metadata */
+.pkg-card .pkg-desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 58px;
+}
+.pkg-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.pkg-plat { font: 600 10.5px/1.2 var(--mono); color: var(--dim); white-space: nowrap; }
+
+/* Catalog filter bar */
+.filter-search { position: relative; display: flex; align-items: center; }
+.filter-search svg { position: absolute; left: 11px; width: 15px; height: 15px; color: var(--dim); pointer-events: none; }
+.filter-search input {
+  width: 100%;
+  padding: 10px 12px 10px 34px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg);
+  font: 12.5px/1.3 var(--mono);
+  color: var(--ink);
+}
+.filter-search input:focus { border-color: var(--accent); background: #fff; outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+
+/* Empty states */
+.empty-ico { display: flex; justify-content: center; margin-bottom: 10px; color: var(--dim); }
+.empty-ico svg { width: 30px; height: 30px; }
+
+@media (max-width: 920px) {
+  .hero { grid-template-columns: 1fr; }
+}
+
+/* Category filter group */
+.filter-pills { display: flex; align-items: flex-start; gap: 10px; }
+.filter-label {
+  flex-shrink: 0;
+  padding-top: 6px;
+  font: 700 10px/1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--dim);
+}
+.filter-pills .pill { padding: 4px 9px; font-size: 10.5px; }
+@media (max-width: 640px) {
+  .filter-pills { flex-direction: column; gap: 6px; }
+  .filter-label { padding-top: 0; }
+}

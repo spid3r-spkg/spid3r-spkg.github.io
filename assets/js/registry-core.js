@@ -7,6 +7,68 @@
   var PKG_BASE = '../packages';
   var REPO_URL = 'https://github.com/spid3r-spkg/spid3r-spkg.github.io';
   var SPID3R_REPO = 'https://github.com/needyamin/spid3r';
+  var CACHE_PREFIX = 'spid3r_reg_cache_v1:';
+  var ICON_REL_RE = /^[a-z][a-z0-9_-]{0,63}\/icon\.(png|jpe?g|webp|gif)$/;
+
+  function cacheGet(key) {
+    try { return global.localStorage ? global.localStorage.getItem(CACHE_PREFIX + key) : null; } catch (e) { return null; }
+  }
+
+  function cacheSet(key, val) {
+    try { if (global.localStorage && typeof val === 'string') global.localStorage.setItem(CACHE_PREFIX + key, val); } catch (e) {}
+  }
+
+  function sanitizeIconRel(raw) {
+    var s = String(raw || '').trim();
+    return ICON_REL_RE.test(s) ? s : '';
+  }
+
+  function makeDefaultPkgSvg() {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.8');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('class', 'pkg-icon-svg');
+    var p1 = document.createElementNS(ns, 'path');
+    p1.setAttribute('d', 'M12 2L2 7l10 5 10-5-10-5z');
+    var p2 = document.createElementNS(ns, 'path');
+    p2.setAttribute('d', 'M2 17l10 5 10-5');
+    var p3 = document.createElementNS(ns, 'path');
+    p3.setAttribute('d', 'M2 12l10 5 10-5');
+    svg.appendChild(p1);
+    svg.appendChild(p2);
+    svg.appendChild(p3);
+    return svg;
+  }
+
+  function makePkgIconEl(pkg, sizeClass) {
+    var box = document.createElement('span');
+    box.className = 'pkg-icon-box' + (sizeClass ? ' ' + sizeClass : '');
+    var rel = sanitizeIconRel(pkg && pkg.icon);
+    if (rel) {
+      box.classList.add('has-img');
+      var img = document.createElement('img');
+      img.className = 'pkg-icon-img';
+      img.alt = '';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.src = PKG_BASE + '/' + rel;
+      img.addEventListener('error', function () {
+        box.classList.remove('has-img');
+        box.textContent = '';
+        box.appendChild(makeDefaultPkgSvg());
+      });
+      box.appendChild(img);
+    } else {
+      box.appendChild(makeDefaultPkgSvg());
+    }
+    return box;
+  }
 
   function toast(msg) {
     var el = document.getElementById('toast');
@@ -71,8 +133,17 @@
 
   function fetchTextOptional(path) {
     return fetch(path, { cache: 'no-cache' })
-      .then(function (r) { return r.ok ? r.text() : null; })
-      .catch(function () { return null; });
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text().then(function (txt) {
+          cacheSet(path, txt);
+          return txt;
+        });
+      })
+      .catch(function () {
+        var cached = cacheGet(path);
+        return cached !== null ? cached : null;
+      });
   }
 
   function parseCatalog(text) {
@@ -91,7 +162,8 @@
         desc: (cols[3] || '').trim(),
         categories: (cols[4] || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean),
         targets: (cols[5] || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean),
-        license: (cols[6] || '').trim()
+        license: (cols[6] || '').trim(),
+        icon: sanitizeIconRel(cols[7] || '')
       };
     }).filter(function (p) { return !!p.name; });
     return { packages: packages, totalReleases: totalReleases };
@@ -458,14 +530,18 @@
 
     var top = document.createElement('div');
     top.className = 'pkg-top';
+    var titleGroup = document.createElement('div');
+    titleGroup.className = 'pkg-title-group';
+    titleGroup.appendChild(makePkgIconEl(pkg, 'sm'));
     var nameLink = document.createElement('a');
     nameLink.className = 'pkg-name';
     nameLink.href = './package.html?name=' + encodeURIComponent(pkg.name) + '&version=' + encodeURIComponent(pkg.latest);
     nameLink.textContent = pkg.name;
+    titleGroup.appendChild(nameLink);
     var verTag = document.createElement('span');
     verTag.className = 'tag ok';
     verTag.textContent = 'v' + pkg.latest;
-    top.appendChild(nameLink);
+    top.appendChild(titleGroup);
     top.appendChild(verTag);
 
     var desc = document.createElement('p');
@@ -544,6 +620,7 @@
     makeCodeBox: makeCodeBox,
     renderMarkdown: renderMarkdown,
     makePkgCard: makePkgCard,
+    makePkgIconEl: makePkgIconEl,
     highlightStaticCodeBlocks: highlightStaticCodeBlocks
   };
 })(window);

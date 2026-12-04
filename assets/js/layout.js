@@ -29,7 +29,7 @@
     var bWrap = document.createElement('span');
     var bName = document.createElement('span');
     bName.className = 'brand-name';
-    bName.textContent = 'SPKG';
+    bName.textContent = 'SPKG Registry';
     var bSub = document.createElement('span');
     bSub.className = 'brand-sub';
     bSub.textContent = 'Spid3r Package Registry';

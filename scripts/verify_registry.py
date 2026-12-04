@@ -24,6 +24,9 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 RESERVED = {"CON", "PRN", "AUX", "NUL"} | {f"COM{i}" for i in range(1, 10)} | {f"LPT{i}" for i in range(1, 10)}
 FORBIDDEN_WEB_EXTS = {".html", ".htm", ".xhtml", ".js", ".mjs", ".cjs", ".css", ".svg", ".php", ".wasm"}
+MAX_ICON_BYTES = 65536
+ALLOWED_ICON_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
+ICON_REL_RE = re.compile(r"^[a-z][a-z0-9_-]{0,63}/icon\.(png|jpg|jpeg|webp|gif)$")
 REQUIRED_HTML_PAGES = [
     "html/index.html",
     "html/packages.html",
@@ -37,6 +40,20 @@ REQUIRED_HTML_PAGES = [
 def fail(msg: str) -> None:
     print(f"VERIFY FAIL: {msg}", file=sys.stderr)
     sys.exit(1)
+
+
+def detect_raster_mime(data: bytes) -> str | None:
+    if not data or len(data) > MAX_ICON_BYTES:
+        return None
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if data.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if data.startswith(b"GIF87a") or data.startswith(b"GIF89a"):
+        return "image/gif"
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    return None
 
 
 def tree_hash(src_dir: pathlib.Path) -> str:
@@ -178,13 +195,26 @@ def verify_registry(repo_root: pathlib.Path, check_html: bool = True) -> tuple[i
     pkg_dirs = sorted(d for d in pkg_root.iterdir() if d.is_dir() and not d.name.startswith("."))
 
     catalog_names = set()
+    catalog_icons: dict[str, str] = {}
     for line in catalog_path.read_text(encoding="utf-8").splitlines():
         s = line.strip()
         if s and not s.startswith("#"):
             cols = line.split("\t")
             if len(cols) < 7:
                 fail(f"packages/catalog.txt row has fewer than 7 columns: {line!r}")
-            catalog_names.add(cols[0].strip())
+            cname = cols[0].strip()
+            catalog_names.add(cname)
+            if len(cols) >= 8 and cols[7].strip():
+                icon_rel = cols[7].strip()
+                if not ICON_REL_RE.fullmatch(icon_rel) or not icon_rel.startswith(f"{cname}/icon."):
+                    fail(f"packages/catalog.txt invalid icon column for '{cname}': {icon_rel!r}")
+                icon_path = pkg_root / icon_rel
+                if not icon_path.is_file():
+                    fail(f"packages/catalog.txt icon file missing for '{cname}': {icon_rel}")
+                icon_data = icon_path.read_bytes()
+                if detect_raster_mime(icon_data) is None:
+                    fail(f"packages/catalog.txt icon failed raster/size check for '{cname}': {icon_rel}")
+                catalog_icons[cname] = icon_rel
 
     for pkg in pkg_dirs:
         for f in pkg.rglob("*"):
@@ -192,6 +222,12 @@ def verify_registry(repo_root: pathlib.Path, check_html: bool = True) -> tuple[i
                 fail(f"{f}: forbidden web/script file inside package directory")
             if f.is_file() and f.name.endswith(".key"):
                 fail(f"{f}: private key file inside package directory")
+        for f in pkg.iterdir():
+            if f.is_file() and f.stem == "icon":
+                if f.suffix.lower() not in ALLOWED_ICON_EXTS:
+                    fail(f"{f}: package icon has disallowed extension")
+                if detect_raster_mime(f.read_bytes()) is None:
+                    fail(f"{f}: package icon failed raster magic-byte or <= {MAX_ICON_BYTES} byte check")
         idx = pkg / "index.txt"
         if not idx.is_file():
             fail(f"{pkg}: missing index.txt")

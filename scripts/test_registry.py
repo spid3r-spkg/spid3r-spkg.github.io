@@ -189,6 +189,162 @@ class RegistryWorkflowTests(unittest.TestCase):
             rv_tamper = self._run("verify_registry.py", ["--root", str(reg), "--skip-html"], seed)
             self.assertNotEqual(rv_tamper.returncode, 0)
 
+    def test_publish_with_valid_and_invalid_icons(self) -> None:
+        tiny_png = (
+            b"\x89PNG\r\n\x1a\n"
+            b"\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89"
+            b"\x00\x00\x00\nIDATx\x9cc\x00\x01\x00\x00\x05\x00\x01\r\n-\xb4"
+            b"\x00\x00\x00\x00IEND\xaeB`\x82"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            reg = root / "reg"
+            seed = make_synthetic_registry(reg)
+            tar_out = root / "out" / "package.tar"
+
+            # 1. Valid local PNG icon publishes to packages/<pkg>/icon.png & column 8 in catalog.txt
+            src_ok = root / "src_icon_ok"
+            make_sample_pkg(src_ok, "icon_pkg", "0.1.0")
+            (src_ok / "assets").mkdir(parents=True, exist_ok=True)
+            (src_ok / "assets" / "icon.png").write_bytes(tiny_png)
+            (src_ok / "spider.toml").write_text(
+                (src_ok / "spider.toml").read_text(encoding="utf-8") + 'icon = "assets/icon.png"\n',
+                encoding="utf-8",
+            )
+            r_ok = self._run(
+                "publish_package.py",
+                [
+                    "--repo", "alice/icon_pkg",
+                    "--tag", "v0.1.0",
+                    "--actor", "alice",
+                    "--source-dir", str(src_ok),
+                    "--registry-root", str(reg / "packages"),
+                    "--out-tarball", str(tar_out),
+                ],
+                seed,
+            )
+            self.assertEqual(r_ok.returncode, 0, r_ok.stderr)
+            pub_icon = reg / "packages" / "icon_pkg" / "icon.png"
+            self.assertTrue(pub_icon.is_file())
+            self.assertEqual(pub_icon.read_bytes(), tiny_png)
+            cat_txt = (reg / "packages" / "catalog.txt").read_text(encoding="utf-8")
+            self.assertIn("\ticon_pkg/icon.png", cat_txt)
+
+            rv_ok = self._run("verify_registry.py", ["--root", str(reg), "--skip-html"], seed)
+            self.assertEqual(rv_ok.returncode, 0, rv_ok.stderr)
+
+            # 2. External URL icon is rejected
+            src_url = root / "src_icon_url"
+            make_sample_pkg(src_url, "bad_url_pkg", "0.1.0")
+            (src_url / "spider.toml").write_text(
+                (src_url / "spider.toml").read_text(encoding="utf-8") + 'icon = "https://evil.example/a.png"\n',
+                encoding="utf-8",
+            )
+            r_url = self._run(
+                "publish_package.py",
+                [
+                    "--repo", "alice/bad_url_pkg",
+                    "--tag", "v0.1.0",
+                    "--actor", "alice",
+                    "--source-dir", str(src_url),
+                    "--registry-root", str(reg / "packages"),
+                    "--out-tarball", str(tar_out),
+                ],
+                seed,
+            )
+            self.assertNotEqual(r_url.returncode, 0)
+            self.assertIn("external urls are forbidden", r_url.stderr.lower())
+
+            # 3. SVG icon is rejected
+            src_svg = root / "src_icon_svg"
+            make_sample_pkg(src_svg, "bad_svg_pkg", "0.1.0")
+            (src_svg / "assets").mkdir(parents=True, exist_ok=True)
+            (src_svg / "assets" / "icon.svg").write_text("<svg></svg>", encoding="utf-8")
+            (src_svg / "spider.toml").write_text(
+                (src_svg / "spider.toml").read_text(encoding="utf-8") + 'icon = "assets/icon.svg"\n',
+                encoding="utf-8",
+            )
+            r_svg = self._run(
+                "publish_package.py",
+                [
+                    "--repo", "alice/bad_svg_pkg",
+                    "--tag", "v0.1.0",
+                    "--actor", "alice",
+                    "--source-dir", str(src_svg),
+                    "--registry-root", str(reg / "packages"),
+                    "--out-tarball", str(tar_out),
+                ],
+                seed,
+            )
+            self.assertNotEqual(r_svg.returncode, 0)
+            self.assertIn("svg is forbidden", r_svg.stderr.lower())
+
+            # 4. Path traversal is rejected
+            src_trav = root / "src_icon_trav"
+            make_sample_pkg(src_trav, "bad_trav_pkg", "0.1.0")
+            (src_trav / "spider.toml").write_text(
+                (src_trav / "spider.toml").read_text(encoding="utf-8") + 'icon = "../outside.png"\n',
+                encoding="utf-8",
+            )
+            r_trav = self._run(
+                "publish_package.py",
+                [
+                    "--repo", "alice/bad_trav_pkg",
+                    "--tag", "v0.1.0",
+                    "--actor", "alice",
+                    "--source-dir", str(src_trav),
+                    "--registry-root", str(reg / "packages"),
+                    "--out-tarball", str(tar_out),
+                ],
+                seed,
+            )
+            self.assertNotEqual(r_trav.returncode, 0)
+
+            # 5. Fake PNG (bad magic bytes) & oversized PNG (> 64 KiB) are rejected
+            src_fake = root / "src_icon_fake"
+            make_sample_pkg(src_fake, "bad_fake_pkg", "0.1.0")
+            (src_fake / "assets").mkdir(parents=True, exist_ok=True)
+            (src_fake / "assets" / "icon.png").write_bytes(b"not really a png file")
+            (src_fake / "spider.toml").write_text(
+                (src_fake / "spider.toml").read_text(encoding="utf-8") + 'icon = "assets/icon.png"\n',
+                encoding="utf-8",
+            )
+            r_fake = self._run(
+                "publish_package.py",
+                [
+                    "--repo", "alice/bad_fake_pkg",
+                    "--tag", "v0.1.0",
+                    "--actor", "alice",
+                    "--source-dir", str(src_fake),
+                    "--registry-root", str(reg / "packages"),
+                    "--out-tarball", str(tar_out),
+                ],
+                seed,
+            )
+            self.assertNotEqual(r_fake.returncode, 0)
+            self.assertIn("magic-byte", r_fake.stderr.lower())
+
+            (src_fake / "assets" / "icon.png").write_bytes(tiny_png + b"\x00" * 70000)
+            r_big = self._run(
+                "publish_package.py",
+                [
+                    "--repo", "alice/bad_fake_pkg",
+                    "--tag", "v0.1.0",
+                    "--actor", "alice",
+                    "--source-dir", str(src_fake),
+                    "--registry-root", str(reg / "packages"),
+                    "--out-tarball", str(tar_out),
+                ],
+                seed,
+            )
+            self.assertNotEqual(r_big.returncode, 0)
+            self.assertIn("65536", r_big.stderr)
+
+            # 6. Corrupting published icon.png breaks verify_registry.py (fail closed)
+            pub_icon.write_bytes(b"<script>alert(1)</script>")
+            rv_bad_icon = self._run("verify_registry.py", ["--root", str(reg), "--skip-html"], seed)
+            self.assertNotEqual(rv_bad_icon.returncode, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -54,6 +54,8 @@ RESERVED_PKG_NAMES = {
 MAX_DOWNLOAD_BYTES = 25 * 1024 * 1024
 MAX_EXTRACTED_BYTES = 64 * 1024 * 1024
 MAX_ARCHIVE_FILES = 2000
+MAX_ICON_BYTES = 65536
+ALLOWED_ICON_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
 ALLOWED_ASSET_EXTS = {
     ".html", ".css", ".js", ".json", ".txt", ".md",
     ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico",
@@ -242,6 +244,47 @@ def validate_safe_rel_path(rel_posix: str) -> None:
             fail(f"Invalid or Windows-reserved filename in package: {rel_posix}")
 
 
+def validate_icon_rel_path(raw: str) -> tuple[str, str]:
+    s = raw.strip().replace("\\", "/")
+    while s.startswith("./"):
+        s = s[2:]
+    if not s:
+        fail("[package].icon must not be empty when specified.")
+    low = s.lower()
+    if "://" in low or low.startswith("data:") or low.startswith("http:") or low.startswith("https:"):
+        fail(
+            f"[package].icon must be a local relative raster file path (external URLs are forbidden): '{raw}'."
+        )
+    validate_safe_rel_path(s)
+    ext = pathlib.PurePosixPath(s).suffix.lower()
+    if ext not in ALLOWED_ICON_EXTS:
+        fail(
+            f"[package].icon must be a raster image (.png, .jpg, .jpeg, .webp, .gif; SVG is forbidden): '{raw}'."
+        )
+    return s, ext
+
+
+def detect_raster_mime(data: bytes) -> str | None:
+    if not data or len(data) > MAX_ICON_BYTES:
+        return None
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if data.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if data.startswith(b"GIF87a") or data.startswith(b"GIF89a"):
+        return "image/gif"
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
+def find_existing_icon_rel(pkg_dir: pathlib.Path, pkg_name: str) -> str:
+    for ext in (".png", ".jpg", ".jpeg", ".webp", ".gif"):
+        if (pkg_dir / f"icon{ext}").is_file():
+            return f"{pkg_name}/icon{ext}"
+    return ""
+
+
 def build_deterministic_tar(out_tar: pathlib.Path, files: dict[str, bytes]) -> str:
     out_tar.parent.mkdir(parents=True, exist_ok=True)
     seen_lower: set[str] = set()
@@ -314,6 +357,7 @@ def update_catalog(
     pkg_name: str,
     versions: list[str],
     pkg_meta: dict,
+    icon_rel: str = "",
 ) -> pathlib.Path:
     catalog_path = root / "catalog.txt"
     rows: dict[str, str] = {}
@@ -331,12 +375,13 @@ def update_catalog(
     cats = ",".join(str(c).strip() for c in pkg_meta.get("categories", []) if str(c).strip())
     targets = ",".join(str(t).strip() for t in pkg_meta.get("targets", []) if str(t).strip())
     lic = str(pkg_meta.get("license", "")).replace("\t", " ").strip()
+    icon_clean = icon_rel.replace("\t", "").replace("\n", "").strip()
 
-    rows[pkg_name] = "\t".join([pkg_name, latest, ",".join(sorted_vers), desc, cats, targets, lic])
+    rows[pkg_name] = "\t".join([pkg_name, latest, ",".join(sorted_vers), desc, cats, targets, lic, icon_clean])
 
     out_lines = [
         "# Spid3r Package Registry Catalog",
-        "# name\tlatest\tversions\tdescription\tcategories\ttargets\tlicense",
+        "# name\tlatest\tversions\tdescription\tcategories\ttargets\tlicense\ticon",
     ]
     for name in sorted(rows.keys()):
         out_lines.append(rows[name])
@@ -451,6 +496,28 @@ def main() -> None:
             if not (pkg_root / entry_rel).is_file():
                 fail(f"[package].entry file does not exist: '{entry_rel}'.")
 
+        # Validate optional [package].icon (in-repo raster image <= 64 KiB, magic-byte checked).
+        icon_bytes: bytes | None = None
+        icon_ext = ""
+        icon_raw = pkg_meta.get("icon")
+        if icon_raw is not None and str(icon_raw).strip() != "":
+            icon_rel_in, icon_ext = validate_icon_rel_path(str(icon_raw))
+            icon_src = pkg_root / icon_rel_in
+            if not icon_src.is_file():
+                fail(f"[package].icon file does not exist: '{icon_rel_in}'.")
+            icon_data = icon_src.read_bytes()
+            if len(icon_data) == 0 or len(icon_data) > MAX_ICON_BYTES:
+                fail(
+                    f"[package].icon '{icon_rel_in}' must be between 1 byte and {MAX_ICON_BYTES} bytes "
+                    f"(got {len(icon_data)} bytes)."
+                )
+            if detect_raster_mime(icon_data) is None:
+                fail(
+                    f"[package].icon '{icon_rel_in}' failed raster magic-byte validation "
+                    "(must be valid PNG, JPEG, GIF, or WebP)."
+                )
+            icon_bytes = icon_data
+
         # Validate [bin] targets (if any) exist inside src/ and are .matrix/.mt files.
         bin_table = manifest.get("bin")
         if isinstance(bin_table, dict):
@@ -552,6 +619,13 @@ def main() -> None:
         if readme_bytes is not None:
             (pkg_dir / "README.md").write_bytes(readme_bytes)
 
+        if icon_bytes is not None and icon_ext:
+            for old_ext in ALLOWED_ICON_EXTS:
+                old_icon = pkg_dir / f"icon{old_ext}"
+                if old_icon.is_file():
+                    old_icon.unlink()
+            (pkg_dir / f"icon{icon_ext}").write_bytes(icon_bytes)
+
         idx_path = pkg_dir / "index.txt"
         existing_vers: list[str] = []
         if idx_path.is_file():
@@ -566,7 +640,8 @@ def main() -> None:
         idx_path.write_text("\n".join(sorted_vers) + "\n", encoding="utf-8")
         sign_file(priv, idx_path)
 
-        catalog_path = update_catalog(root, pkg_name, sorted_vers, pkg_meta)
+        icon_rel = find_existing_icon_rel(pkg_dir, pkg_name)
+        catalog_path = update_catalog(root, pkg_name, sorted_vers, pkg_meta, icon_rel=icon_rel)
         sign_file(priv, catalog_path)
 
         summary = {

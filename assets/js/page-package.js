@@ -312,6 +312,11 @@
         return;
       }
       var ver = (reqVer && pkg.versions.indexOf(reqVer) !== -1) ? reqVer : pkg.latest;
+      var iconSlot = document.getElementById('pkgIconSlot');
+      if (iconSlot) {
+        iconSlot.textContent = '';
+        iconSlot.appendChild(R.makePkgIconEl(pkg, 'lg'));
+      }
       document.getElementById('pkgTitle').textContent = pkg.name;
       document.getElementById('pkgDesc').textContent = pkg.desc || '';
 

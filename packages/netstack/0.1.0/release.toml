@@ -1,0 +1,8 @@
+name = "netstack"
+version = "0.1.0"
+tarball_url = "https://github.com/spid3r-spkg/spid3r-spkg.github.io/releases/download/netstack-0.1.0/package.tar"
+tarball_sha256 = "1af5218451345333ed20c7a4589dbb98f4d862f7b0df0cca6175614416cfdcf6"
+source_repo = "https://github.com/needyamin/netstack"
+source_tag = "v0.1.0"
+published_by = "needyamin"
+published_at = "2026-12-04T21:00:29Z"

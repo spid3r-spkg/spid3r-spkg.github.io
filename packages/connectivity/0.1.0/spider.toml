@@ -1,0 +1,12 @@
+[package]
+name = "connectivity"
+version = "0.1.0"
+entry = "src/lib.mt"
+description = "Cross-platform device connectivity toolkit for Spid3r: one API for Wi-Fi, Bluetooth, network interfaces, board identity and sensors on Windows, Linux and macOS"
+license = "MIT"
+spid3r = ">=1.5.0"
+categories = ["system", "hardware", "network", "diagnostics"]
+targets = ["windows", "linux", "macos"]
+
+[bin]
+sconn = "src/cli.mt"

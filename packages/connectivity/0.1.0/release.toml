@@ -1,0 +1,8 @@
+name = "connectivity"
+version = "0.1.0"
+tarball_url = "https://github.com/spid3r-spkg/spid3r-spkg.github.io/releases/download/connectivity-0.1.0/package.tar"
+tarball_sha256 = "1ceb7e70204b5492e3dd453bb88595387e02e58d45b53ec8a2b5544b11b3957a"
+source_repo = "https://github.com/needyamin/connectivity"
+source_tag = "v0.1.0"
+published_by = "needyamin"
+published_at = "2026-12-04T19:03:54Z"

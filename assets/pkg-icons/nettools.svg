@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="nettools package icon">
+  <defs>
+    <linearGradient id="tile" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#12263C" />
+      <stop offset="55%" stop-color="#0B1929" />
+      <stop offset="100%" stop-color="#050E18" />
+    </linearGradient>
+    <linearGradient id="ring" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22D3EE" />
+      <stop offset="100%" stop-color="#0369A1" />
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.26" />
+      <stop offset="100%" stop-color="#22D3EE" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="linkGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00F2FF" />
+      <stop offset="55%" stop-color="#22BEFF" />
+      <stop offset="100%" stop-color="#45A4FF" />
+    </linearGradient>
+    <linearGradient id="hubGrad" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#7DF9FF" />
+      <stop offset="55%" stop-color="#22D3EE" />
+      <stop offset="100%" stop-color="#0284C7" />
+    </linearGradient>
+  </defs>
+
+  <rect width="256" height="256" rx="58" fill="url(#tile)" />
+  <ellipse cx="196" cy="52" rx="104" ry="88" fill="url(#glow)" />
+  <rect x="1.25" y="1.25" width="253.5" height="253.5" rx="57" fill="none" stroke="url(#ring)" stroke-width="2.5" stroke-opacity="0.30" />
+
+  <g stroke="url(#linkGrad)" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M 198 128 L 163 188.62 L 93 188.62 L 58 128 L 93 67.38 L 163 67.38 Z" stroke-width="3.5" stroke-opacity="0.42" />
+    <g stroke-width="8.5">
+      <path d="M 128 128 L 198 128" />
+      <path d="M 128 128 L 163 188.62" />
+      <path d="M 128 128 L 93 188.62" />
+      <path d="M 128 128 L 58 128" />
+      <path d="M 128 128 L 93 67.38" />
+      <path d="M 128 128 L 163 67.38" />
+    </g>
+  </g>
+
+  <g fill="url(#hubGrad)">
+    <circle cx="198" cy="128" r="12.5" />
+    <circle cx="163" cy="188.62" r="12.5" />
+    <circle cx="93" cy="188.62" r="12.5" />
+    <circle cx="58" cy="128" r="12.5" />
+    <circle cx="93" cy="67.38" r="12.5" />
+    <circle cx="163" cy="67.38" r="12.5" />
+    <circle cx="128" cy="128" r="18.5" />
+  </g>
+  <circle cx="128" cy="128" r="7" fill="#04121C" />
+</svg>

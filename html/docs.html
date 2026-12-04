@@ -81,6 +81,7 @@ version = "0.1.0"
 entry = "src/lib.mt"
 description = "Fast, zero-dependency helper utilities for Spid3r"
 license = "MIT"
+icon = "icon.png"
 spid3r = ">=1.5.0"
 categories = ["utils", "cli"]
 targets = ["windows", "linux", "macos"]
@@ -100,6 +101,7 @@ my-tool = "src/cli.mt"</pre>
               <tr><td><code>entry</code></td><td>Yes</td><td>Relative path inside <code>src/</code> (e.g. <code>src/lib.mt</code> or <code>src/lib.matrix</code>).</td></tr>
               <tr><td><code>description</code></td><td>Recommended</td><td>Single-line summary indexed into <code>catalog.txt</code> and searchable in <code>spkm-gui</code>.</td></tr>
               <tr><td><code>license</code></td><td>Recommended</td><td>SPDX identifier (e.g. <code>MIT</code>, <code>Apache-2.0</code>, <code>GPL-3.0-or-later</code>).</td></tr>
+              <tr><td><code>icon</code></td><td>Optional</td><td>Local raster image beside <code>spider.toml</code> (<code>.png</code>, <code>.jpg</code>, <code>.jpeg</code>, <code>.webp</code>, <code>.gif</code>) up to 64 KiB. SVG, <code>data:</code> URIs and external URLs are rejected. Mirrored to <code>packages/&lt;pkg&gt;/icon.png</code> and advertised in catalog column 8, then rendered on the portal and in <code>spkm-gui</code>. A square 256×256 tile reads best.</td></tr>
               <tr><td><code>categories</code> / <code>targets</code></td><td>Optional</td><td>Used for catalog filtering (<code>windows</code>, <code>linux</code>, <code>macos</code>).</td></tr>
             </tbody>
           </table>
@@ -133,7 +135,7 @@ SPID3R_VERIFY_ON_RUN=1 spid3r run src/main.mt</pre>
             </thead>
             <tbody>
               <tr><td><code>packages/registry.toml</code></td><td>Registry descriptor (<code>name</code>, <code>api_version</code>, <code>public_key</code>, <code>mirrors</code>)</td><td><code>.sig</code> (Ed25519)</td></tr>
-              <tr><td><code>packages/catalog.txt</code></td><td>7-column TSV: <code>name latest versions desc categories targets license</code></td><td><code>.sig</code> (Ed25519)</td></tr>
+              <tr><td><code>packages/catalog.txt</code></td><td>8-column TSV: <code>name latest versions desc categories targets license icon</code></td><td><code>.sig</code> (Ed25519)</td></tr>
               <tr><td><code>packages/advisories.txt</code></td><td>5-column TSV: <code>pkg constraint severity id summary</code></td><td><code>.sig</code> (Ed25519)</td></tr>
               <tr><td><code>packages/&lt;pkg&gt;/index.txt</code></td><td>Newline-separated semver-sorted versions</td><td><code>.sig</code> (Ed25519)</td></tr>
               <tr><td><code>packages/&lt;pkg&gt;/yanked.txt</code></td><td>Optional newline-separated yanked versions</td><td><code>.sig</code> (Ed25519)</td></tr>

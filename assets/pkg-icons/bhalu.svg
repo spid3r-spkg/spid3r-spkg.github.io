@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="bhalu package icon">
+  <defs>
+    <linearGradient id="tile" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1B2740" />
+      <stop offset="55%" stop-color="#101A2B" />
+      <stop offset="100%" stop-color="#070C16" />
+    </linearGradient>
+    <linearGradient id="ring" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FCD34D" />
+      <stop offset="55%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#B45309" />
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.26" />
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="headGrad" x1="15%" y1="10%" x2="85%" y2="95%">
+      <stop offset="0%" stop-color="#D97724" />
+      <stop offset="55%" stop-color="#9A4816" />
+      <stop offset="100%" stop-color="#5E290B" />
+    </linearGradient>
+    <linearGradient id="earGrad" x1="20%" y1="10%" x2="80%" y2="90%">
+      <stop offset="0%" stop-color="#BA5E1B" />
+      <stop offset="100%" stop-color="#6B300E" />
+    </linearGradient>
+    <linearGradient id="muzzleGrad" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#FDE9D2" />
+      <stop offset="100%" stop-color="#EFC595" />
+    </linearGradient>
+  </defs>
+
+  <rect width="256" height="256" rx="58" fill="url(#tile)" />
+  <ellipse cx="196" cy="52" rx="104" ry="88" fill="url(#glow)" />
+  <rect x="1.25" y="1.25" width="253.5" height="253.5" rx="57" fill="none" stroke="url(#ring)" stroke-width="2.5" stroke-opacity="0.30" />
+
+  <g transform="translate(24 25.3) scale(1.3)">
+    <circle cx="37" cy="39" r="17" fill="url(#earGrad)" />
+    <circle cx="36.5" cy="38.5" r="7.5" fill="#F2C89B" />
+    <circle cx="123" cy="39" r="17" fill="url(#earGrad)" />
+    <circle cx="123.5" cy="38.5" r="7.5" fill="#F2C89B" />
+
+    <path d="M 80 32 C 107 32, 128 47, 133 74 C 137 95, 126 116, 106 127 C 96 133, 89 136, 80 136 C 71 136, 64 133, 54 127 C 34 116, 23 95, 27 74 C 32 47, 53 32, 80 32 Z" fill="url(#headGrad)" />
+    <path d="M 80 32 C 107 32, 128 47, 133 74 C 137 95, 126 116, 106 127 C 96 133, 89 136, 80 136 Z" fill="#1A0A02" opacity="0.11" />
+
+    <path d="M 80 79 C 97 79, 108 90, 106 105 C 104 119, 93 127, 80 127 C 67 127, 56 119, 54 105 C 52 90, 63 79, 80 79 Z" fill="url(#muzzleGrad)" />
+
+    <circle cx="56" cy="72" r="5.5" fill="#2A1408" />
+    <circle cx="54.2" cy="70.2" r="1.8" fill="#FFFFFF" />
+    <circle cx="104" cy="72" r="5.5" fill="#2A1408" />
+    <circle cx="102.2" cy="70.2" r="1.8" fill="#FFFFFF" />
+
+    <path d="M 69 91 C 69 86.5, 73.5 85, 80 85 C 86.5 85, 91 86.5, 91 91 C 91 96, 84.5 102, 80 102 C 75.5 102, 69 96, 69 91 Z" fill="#2A1408" />
+    <ellipse cx="76.5" cy="89" rx="3.8" ry="1.8" fill="#FFFFFF" opacity="0.28" />
+
+    <path d="M 80 101 L 80 110 M 70 112.5 C 73 116.5, 77.5 115, 80 110 C 82.5 115, 87 116.5, 90 112.5" fill="none" stroke="#2A1408" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+</svg>

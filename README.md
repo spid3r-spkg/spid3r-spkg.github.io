@@ -105,7 +105,8 @@ spid3r-spkg.github.io/
 │   └── security.html           # Security & Trust Center (Ed25519 key, Advisories, Policy)
 ├── assets/
 │   ├── css/registry.css        # Shared fluid design system
-│   └── js/                     # Shared core, layout, gateway, and per-page controllers
+│   ├── js/                     # Shared core, layout, gateway, and per-page controllers
+│   └── pkg-icons/              # SVG masters for the raster packages/<pkg>/icon.png tiles
 ├── scripts/
 │   ├── publish_package.py      # Hardened publisher, deterministic tar builder, Ed25519 signer
 │   ├── yank_package.py         # Owner-verified yanked.txt + .sig updater
@@ -118,6 +119,7 @@ spid3r-spkg.github.io/
     ├── registry.pub / registry.toml (+ .sig)
     └── <package>/
         ├── index.txt (+ .sig)
+        ├── icon.png           # Optional package icon (raster only, mirrored from [package].icon)
         ├── yanked.txt (+ .sig) # Optional
         ├── owners.toml
         ├── README.md

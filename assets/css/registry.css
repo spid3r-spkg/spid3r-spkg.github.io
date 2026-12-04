@@ -1004,8 +1004,10 @@ footer {
   font-size: 12.5px;
   color: var(--muted);
 }
-.pub-strip-ico { display: flex; color: var(--dim); }
-.pub-strip-ico svg { width: 16px; height: 16px; }
+.pub-strip-ico,
+.page-strip-ico { display: flex; color: var(--dim); }
+.pub-strip-ico svg,
+.page-strip-ico svg { width: 16px; height: 16px; }
 .pub-strip > span:nth-child(2) { flex: 1; min-width: 220px; }
 
 @media (max-width: 900px) {
@@ -1128,3 +1130,148 @@ footer {
   .filter-pills { flex-direction: column; gap: 6px; }
   .filter-label { padding-top: 0; }
 }
+
+/* ---------------------------------------------------------------------------
+   Docs page — numbered sections, numbered TOC with scrollspy
+   --------------------------------------------------------------------------- */
+.doc-section h2 { display: flex; align-items: center; gap: 10px; }
+.doc-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+  color: var(--accent);
+  font: 700 11.5px/1 var(--mono);
+  flex-shrink: 0;
+}
+.doc-tag {
+  font: 600 10.5px/1 var(--mono);
+  color: var(--dim);
+  background: var(--bg);
+  border: 1px solid var(--line-soft);
+  border-radius: 99px;
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+.docs-toc a { display: flex; align-items: center; gap: 8px; }
+.toc-num { font: 700 10px/1 var(--mono); color: var(--dim); min-width: 11px; }
+.docs-toc a.active { background: var(--accent-soft); color: var(--accent); }
+.docs-toc a.active .toc-num { color: var(--accent); }
+
+/* ---------------------------------------------------------------------------
+   Security page — signature chain, advisory state, hardening cards
+   --------------------------------------------------------------------------- */
+.verify-chain {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.vc-step {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 0 1 auto;
+  min-width: 210px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line-soft);
+  background: var(--bg);
+}
+.vc-step.ok { border-color: var(--accent-line); background: var(--accent-soft); }
+.vc-step.bad { border-color: var(--bad-line); background: var(--bad-soft); }
+.vc-step.warn { border-color: var(--warn-line); background: var(--warn-soft); }
+.vc-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.vc-step.bad .vc-ico { color: var(--bad); }
+.vc-step.warn .vc-ico { color: var(--warn); }
+.vc-ico svg { width: 13px; height: 13px; }
+.vc-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.vc-txt b { font: 600 11.5px/1.2 var(--mono); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-txt small { font: 600 10px/1 var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--dim); }
+.vc-step.ok .vc-txt small { color: var(--accent); }
+.vc-step.bad .vc-txt small { color: var(--bad); }
+.vc-step.warn .vc-txt small { color: var(--warn); }
+.vc-arrow { display: flex; align-items: center; color: var(--line); }
+.vc-arrow svg { width: 16px; height: 16px; }
+
+.sec-state { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+.sec-state-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.sec-state-ico svg { width: 21px; height: 21px; }
+.sec-state b { display: block; font: 700 14px/1.3 var(--sans); color: var(--ink); }
+.sec-state small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+
+.hard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-top: 12px; }
+.hard-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: var(--bg);
+}
+.hard-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.hard-ico svg { width: 15px; height: 15px; }
+.hard-card b { display: block; font: 700 12.5px/1.3 var(--sans); color: var(--ink); }
+.hard-card small { display: block; margin-top: 3px; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
+
+/* Shared slim action strip (docs / security) */
+.page-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  padding: 12px 15px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.page-strip > span:nth-child(2) { flex: 1; min-width: 200px; }
+
+@media (max-width: 640px) {
+  .vc-arrow { display: none; }
+}
+
+.table-scroll { overflow-x: auto; }

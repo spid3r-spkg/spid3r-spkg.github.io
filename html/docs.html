@@ -12,22 +12,33 @@
   <header id="site-header"></header>
 
   <main class="container">
+    <section class="page-hero">
+      <div>
+        <h2>Developer docs</h2>
+        <p>Publish, verify and consume packages with <code>spkm</code>, <code>spkm-gui</code> or <code>spkg</code>.</p>
+      </div>
+      <div class="flex-row">
+        <a class="btn sm" href="./packages.html">Browse packages</a>
+        <a class="btn sm primary" href="./publish.html">Publish a package</a>
+      </div>
+    </section>
+
     <div class="docs-layout">
       <aside class="docs-toc" aria-label="Documentation sections">
-        <div class="toc-title">Package Author Guide</div>
-        <a href="#quickstart">1. Quick Start</a>
-        <a href="#spkm-gui">2. SPKM GUI &amp; Control Panel</a>
-        <a href="#create">3. Creating a Package</a>
-        <a href="#manifest">4. spider.toml Reference</a>
-        <a href="#cli-bins">5. Shipping CLI Tools ([bin])</a>
-        <a href="#verify-test">6. Testing &amp; Verification</a>
-        <a href="#protocol">7. Thin-Index Wire Protocol</a>
+        <div class="toc-title">Package author guide</div>
+        <a href="#quickstart"><span class="toc-num">1</span> Quick start</a>
+        <a href="#spkm-gui"><span class="toc-num">2</span> SPKM GUI &amp; Control Panel</a>
+        <a href="#create"><span class="toc-num">3</span> Creating a package</a>
+        <a href="#manifest"><span class="toc-num">4</span> spider.toml reference</a>
+        <a href="#cli-bins"><span class="toc-num">5</span> Shipping CLI tools</a>
+        <a href="#verify-test"><span class="toc-num">6</span> Testing &amp; verification</a>
+        <a href="#protocol"><span class="toc-num">7</span> Wire protocol</a>
       </aside>
 
       <div>
         <section class="doc-section" id="quickstart">
-          <h2>1. Quick Start</h2>
-          <p>Spid3r ships two compatible package managers targeting this registry out of the box: the self-hosted <strong><code>spkm</code></strong> (CLI + desktop GUI <code>spkm-gui</code>) and the built-in <strong><code>spkg</code></strong> CLI. Both share the exact same <code>spider.toml</code>, <code>spider.lock</code>, <code>vendor/</code>, SHA-256, and Ed25519 trust model.</p>
+          <h2><span class="doc-num">1</span> Quick start</h2>
+          <p>Two package managers target this registry: <strong><code>spkm</code></strong> (CLI + desktop GUI) and the built-in <strong><code>spkg</code></strong> CLI. Both share the same <code>spider.toml</code>, <code>spider.lock</code>, <code>vendor/</code>, SHA-256 and Ed25519 trust model.</p>
           <pre data-lang="bash" data-title="Install &amp; Use a Package"># Initialize a new project (also creates .vscode/extensions.json)
 spkm init my_app && cd my_app
 
@@ -41,20 +52,21 @@ spkm tree</pre>
         </section>
 
         <section class="doc-section" id="spkm-gui">
-          <h2>2. SPKM Desktop GUI &amp; Spid3r Control Panel</h2>
-          <p>Every Spid3r installer (Windows NSIS, Microsoft Store MSIX, macOS, and Linux) bundles <strong><code>spid3r-control</code></strong> and <strong><code>spkm-gui</code></strong>:</p>
+          <h2><span class="doc-num">2</span> SPKM Desktop GUI &amp; Spid3r Control Panel</h2>
+          <p>Every Spid3r installer (Windows NSIS, Microsoft Store MSIX, macOS, Linux) bundles <code>spid3r-control</code> and <code>spkm-gui</code>:</p>
           <ul>
-            <li>Launch <strong>Spid3r Control Panel</strong> → click <strong>Open Package Manager</strong> (or run <code>spkm gui</code> / <code>spkm-gui</code>).</li>
-            <li>Works immediately outside a project via an auto-initialized <code>~/.spkm/global</code> workspace, or switch to any project with the instant in-app <strong>Folder Browser</strong>.</li>
-            <li>Provides 0&nbsp;ms catalog search, background SHA-256 vendor verification, Ed25519 signature inspection, and automatic rollback if an install, update, or removal fails.</li>
+            <li>Launch <strong>Spid3r Control Panel</strong> → <strong>Open Package Manager</strong>, or run <code>spkm gui</code>.</li>
+            <li>Works outside a project via the auto-initialized <code>~/.spkm/global</code> workspace, or switch to any project with the in-app <strong>Folder Browser</strong>.</li>
+            <li>0 ms catalog search, background SHA-256 verification, Ed25519 signature inspection, and automatic rollback if an install fails.</li>
           </ul>
         </section>
 
         <section class="doc-section" id="create">
-          <h2>3. Creating a Reusable Package</h2>
-          <p>A valid Spid3r package needs a <code>spider.toml</code> manifest, a <code>src/</code> directory with your <code>.mt</code> or <code>.matrix</code> modules, and an optional <code>README.md</code>:</p>
+          <h2><span class="doc-num">3</span> Creating a reusable package</h2>
+          <p>A package needs a <code>spider.toml</code> manifest, a <code>src/</code> directory with your <code>.mt</code> or <code>.matrix</code> modules, and an optional <code>README.md</code>:</p>
           <pre data-lang="bash" data-title="Recommended Package Layout">my_pkg/
 ├── spider.toml            # Package metadata, entry point &amp; dependencies
+├── icon.png               # Optional catalog icon (raster, ≤ 64 KiB)
 ├── README.md              # Rendered on spid3r-spkg.github.io automatically
 ├── src/
 │   └── lib.mt             # Public API exported via `public fn` / `public class`
@@ -64,7 +76,7 @@ spkm tree</pre>
 public fn greet(name: string) -> string {
     return "Hello, " + name + "!";
 }</pre>
-          <p>Consumers import your module cleanly from <code>vendor/my_pkg/src/</code>:</p>
+          <p>Consumers import your module from <code>vendor/my_pkg/src/</code>:</p>
           <pre data-lang="matrix" data-title="Consumer Import">import "my_pkg/lib" as my_pkg;
 
 fn main() -> int {
@@ -74,7 +86,7 @@ fn main() -> int {
         </section>
 
         <section class="doc-section" id="manifest">
-          <h2>4. <code>spider.toml</code> Manifest Reference</h2>
+          <h2><span class="doc-num">4</span> <code>spider.toml</code> reference</h2>
           <pre data-lang="toml" data-title="Complete spider.toml Example">[package]
 name = "my_pkg"
 version = "0.1.0"
@@ -108,14 +120,14 @@ my-tool = "src/cli.mt"</pre>
         </section>
 
         <section class="doc-section" id="cli-bins">
-          <h2>5. Shipping Global CLI Tools (<code>[bin]</code>)</h2>
-          <p>Declare executable entry points under <code>[bin]</code> in <code>spider.toml</code>. Users can install them globally into their Spid3r tool shim path with one command:</p>
+          <h2><span class="doc-num">5</span> Shipping global CLI tools</h2>
+          <p>Declare executable entry points under <code>[bin]</code>. Users install them into the Spid3r tool shim path with one command:</p>
           <pre data-lang="bash" data-title="Install &amp; Run a Package CLI">spkg tool install nettools
 nettools subnet 192.168.1.0/24</pre>
         </section>
 
         <section class="doc-section" id="verify-test">
-          <h2>6. Testing, CI &amp; Lockfile Integrity</h2>
+          <h2><span class="doc-num">6</span> Testing, CI &amp; lockfile integrity</h2>
           <pre data-lang="bash" data-title="CI &amp; Air-Gapped Verification"># Enforce exact spider.lock hashes without modifying vendor/
 spkg install --frozen --offline
 
@@ -127,8 +139,8 @@ SPID3R_VERIFY_ON_RUN=1 spid3r run src/main.mt</pre>
         </section>
 
         <section class="doc-section" id="protocol">
-          <h2>7. Thin-Index Wire Protocol (<code>api_version = "1"</code>)</h2>
-          <p>Both <code>spkm</code> and <code>spkg</code> talk to static HTTPS endpoints rooted at <code>https://spid3r-spkg.github.io/packages</code>:</p>
+          <h2><span class="doc-num">7</span> Thin-index wire protocol <span class="doc-tag">api_version = "1"</span></h2>
+          <p>Both <code>spkm</code> and <code>spkg</code> read static HTTPS endpoints rooted at <code>https://spid3r-spkg.github.io/packages</code>:</p>
           <table class="data-table">
             <thead>
               <tr><th>Path</th><th>Format</th><th>Signed</th></tr>
@@ -144,6 +156,15 @@ SPID3R_VERIFY_ON_RUN=1 spid3r run src/main.mt</pre>
               <tr><td><code>packages/&lt;pkg&gt;/&lt;ver&gt;/manifest.sha256</code></td><td>SHA-256 binding <code>spid3r-release-v1\0 + spider.toml + sha256.txt</code></td><td><code>.sig</code> (Ed25519)</td></tr>
             </tbody>
           </table>
+        </section>
+
+        <section class="page-strip">
+          <span class="page-strip-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13" /><path d="M22 2 15 22l-4-9-9-4 20-7Z" /></svg>
+          </span>
+          <span>Ready to ship your first release?</span>
+          <a class="btn sm primary" href="./publish.html">Publish a package →</a>
+          <a class="btn sm" href="./security.html">Trust model →</a>
         </section>
       </div>
     </div>

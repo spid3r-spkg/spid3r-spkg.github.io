@@ -12,53 +12,93 @@
   <header id="site-header"></header>
 
   <main class="container">
-    <div class="section-head mt-0">
+    <section class="page-hero">
       <div>
-        <h2>Security &amp; Trust Center</h2>
-        <p>Live Ed25519 signature verification, trust key pinning, supply-chain guarantees, and security advisories.</p>
+        <h2>Security &amp; trust</h2>
+        <p>Live Ed25519 verification, fail-closed pinning and supply-chain guarantees.</p>
       </div>
-      <span class="tag" id="secLiveBadge">Verifying Registry…</span>
-    </div>
+      <span class="tag" id="secLiveBadge">Verifying registry…</span>
+    </section>
 
     <section class="grid-2">
       <div class="card">
-        <h3 class="h3-tight">Official Ed25519 Registry Public Key</h3>
-        <p class="pkg-desc">Pin this key in <code>spid3r.ini</code> or <code>SPKM_TRUST_PK</code> so <code>spkg</code> and <code>spkm</code> fail closed on any missing or tampered signature.</p>
+        <div class="pub-card-head">
+          <span class="eco-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.6-3.1 7.8-7.5 9.5-4.4-1.7-7.5-4.9-7.5-9.5V6L12 3Z" /><path d="m9 12 2.2 2.2L15.5 10" /></svg>
+          </span>
+          <h3>Official public key</h3>
+        </div>
+        <p class="pkg-desc">Pin it in <code>spid3r.ini</code> or <code>SPKM_TRUST_PK</code> so <code>spkg</code> and <code>spkm</code> fail closed on any missing or tampered signature.</p>
         <div id="pubKeyBox" class="mt-12"></div>
-        <div class="verify-chain mt-12" id="rootVerifyChain"></div>
       </div>
 
       <div class="card">
-        <h3 class="h3-tight">Enforce Fail-Closed Pinning</h3>
-        <p class="pkg-desc">Drop this into your local <code>spid3r.ini</code> (or configure in <strong>Spid3r Control Panel → Config</strong>):</p>
+        <div class="pub-card-head">
+          <span class="eco-ico blue">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>
+          </span>
+          <h3>Fail-closed pinning</h3>
+        </div>
+        <p class="pkg-desc">Drop this into your local <code>spid3r.ini</code>, or set it in <strong>Control Panel → Config</strong>.</p>
         <div id="pinIniBox" class="mt-12"></div>
       </div>
     </section>
 
-    <section class="card mt-20">
-      <h3 class="h3-tight">Active Security Advisories (<code>packages/advisories.txt</code>)</h3>
-      <div id="advisoriesWrap" class="mt-12">Loading advisories…</div>
+    <section class="grid-2 mt-20">
+      <div class="card">
+        <h3 class="h3-tight">Signature chain</h3>
+        <p class="pkg-desc">Each layer is signed independently — a single tampered byte breaks the chain.</p>
+        <div class="verify-chain" id="rootVerifyChain"></div>
+      </div>
+      <div class="card">
+        <h3 class="h3-tight">Active advisories</h3>
+        <div id="advisoriesWrap" class="mt-12">Loading advisories…</div>
+      </div>
     </section>
 
     <section class="card mt-20">
-      <h3 class="h3-tight">Supply-Chain Hardening Guarantees</h3>
-      <table class="data-table mt-12">
-        <thead>
-          <tr><th>Control</th><th>Guarantee</th></tr>
-        </thead>
-        <tbody>
-          <tr><td><strong>Zero Install Scripts</strong></td><td>Neither <code>spkm</code> nor <code>spkg</code> executes arbitrary code during <code>install</code>, <code>add</code>, or <code>update</code>.</td></tr>
-          <tr><td><strong>Immutable Releases</strong></td><td>Once published, <code>&lt;pkg&gt;/&lt;ver&gt;</code> cannot be overwritten. PR checks enforce immutability; compromised versions are yanked via signed <code>yanked.txt.sig</code>.</td></tr>
-          <tr><td><strong>Deterministic USTAR Archives</strong></td><td>Tarballs strip symlinks, hardlinks, PAX/GNU extensions, traversal paths, case collisions, and Windows-reserved filenames, with strict byte/file limits.</td></tr>
-          <tr><td><strong>Ownership Enforcement</strong></td><td>Only GitHub users listed in <code>packages/&lt;pkg&gt;/owners.toml</code> can publish new versions or yank existing versions.</td></tr>
-          <tr><td><strong>Strict Browser CSP</strong></td><td>Every registry portal page enforces <code>script-src 'self'; style-src 'self'; object-src 'none'</code> with DOM-only (<code>textContent</code>) Markdown rendering.</td></tr>
-        </tbody>
-      </table>
-      <div class="callout blue mt-12">
-        <strong>Reporting a Security Issue:</strong> Report registry or package vulnerabilities privately via
-        <a href="https://github.com/needyamin/spid3r/security/advisories/new" target="_blank" rel="noopener noreferrer">GitHub Security Advisories ↗</a>
-        or email <strong>needyamin@gmail.com</strong> with subject <code>[SECURITY] Spid3r Registry</code>.
+      <h3 class="h3-tight">Supply-chain guarantees</h3>
+      <div class="hard-grid">
+        <div class="hard-card">
+          <span class="hard-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m6 6 12 12" /></svg>
+          </span>
+          <span><b>Zero install scripts</b><small>No arbitrary code runs during <code>install</code>, <code>add</code> or <code>update</code>.</small></span>
+        </div>
+        <div class="hard-card">
+          <span class="hard-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>
+          </span>
+          <span><b>Immutable releases</b><small><code>&lt;pkg&gt;/&lt;ver&gt;</code> can never be overwritten; bad versions are yanked, not deleted.</small></span>
+        </div>
+        <div class="hard-card">
+          <span class="hard-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v3H3z" /><path d="M5 10v9h14v-9" /><path d="M10 15h4" /></svg>
+          </span>
+          <span><b>Deterministic archives</b><small>USTAR only: no symlinks, PAX/GNU extensions, traversal or case collisions.</small></span>
+        </div>
+        <div class="hard-card">
+          <span class="hard-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 20v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1" /><circle cx="9" cy="7" r="3" /><path d="M22 20v-1a4 4 0 0 0-3-3.9" /></svg>
+          </span>
+          <span><b>Ownership enforced</b><small>Only GitHub users in <code>owners.toml</code> can publish or yank.</small></span>
+        </div>
+        <div class="hard-card">
+          <span class="hard-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4" /><path d="m16 8 4 4-4 4" /><path d="m13 5-2 14" /></svg>
+          </span>
+          <span><b>Strict browser CSP</b><small>Every portal page runs <code>script-src 'self'</code> with DOM-only rendering.</small></span>
+        </div>
       </div>
+    </section>
+
+    <section class="page-strip">
+      <span class="page-strip-ico">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.6-3.1 7.8-7.5 9.5-4.4-1.7-7.5-4.9-7.5-9.5V6L12 3Z" /><path d="M12 8v4M12 16h.01" /></svg>
+      </span>
+      <span>Found a vulnerability? Report it privately — we credit reporters.</span>
+      <a class="btn sm primary" href="https://github.com/needyamin/spid3r/security/advisories/new" target="_blank" rel="noopener noreferrer">GitHub advisories ↗</a>
+      <a class="btn sm" href="mailto:needyamin@gmail.com?subject=%5BSECURITY%5D%20Spid3r%20Registry">Email maintainer</a>
     </section>
   </main>
 

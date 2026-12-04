@@ -12,86 +12,161 @@
   <header id="site-header"></header>
 
   <main class="container">
-    <div class="section-head mt-0">
-      <div>
-        <h2>Publish a Spid3r Package</h2>
-        <p>Keep your source in your own public GitHub repository — no forking or cloning the registry required.</p>
+    <section class="pub-hero">
+      <div class="pub-hero-txt">
+        <h2>Publish a package</h2>
+        <p>Your code stays in your repo. We verify, sign and mirror it.</p>
       </div>
-      <a class="btn primary" id="directIssueBtn" href="https://github.com/spid3r-spkg/spid3r-spkg.github.io/issues/new?template=publish.yml" target="_blank" rel="noopener noreferrer">Open Publish Issue ↗</a>
-    </div>
+      <a class="btn" id="directIssueBtn" href="https://github.com/spid3r-spkg/spid3r-spkg.github.io/issues/new?template=publish.yml" target="_blank" rel="noopener noreferrer">Open issue manually ↗</a>
+    </section>
 
-    <section class="grid-3">
-      <div class="card">
-        <span class="tag ok">Step 1</span>
-        <h3 class="h3-gap">Scaffold &amp; Check</h3>
-        <p class="pkg-desc">Create <code>spider.toml</code> and <code>src/</code> with <code>spkm init</code> or <code>spid3r init</code>. Mark exported functions and classes <code>public</code>, and run <code>spid3r check</code> &amp; <code>spid3r test</code>.</p>
-      </div>
-      <div class="card">
-        <span class="tag blue">Step 2</span>
-        <h3 class="h3-gap">Tag Your Release</h3>
-        <p class="pkg-desc">Push a Git tag matching <code>[package].version</code> (for example <code>v0.1.0</code>, <code>0.1.0</code>, or <code>mypkg-0.1.0</code>) to your public GitHub repository.</p>
-      </div>
-      <div class="card">
-        <span class="tag ok">Step 3</span>
-        <h3 class="h3-gap">Submit &amp; Auto-Sign</h3>
-        <p class="pkg-desc">Validate below and click <strong>Launch Pre-filled Issue</strong>. GitHub Actions verifies ownership, mirrors an immutable <code>package.tar</code>, signs with Ed25519, and publishes live.</p>
+    <section class="card">
+      <div class="flow">
+        <div class="flow-step">
+          <span class="flow-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8.5v7L12 21l-9-5.5v-7L12 3l9 5.5Z" /><path d="M3 8.5 12 14l9-5.5M12 14v7" /></svg>
+          </span>
+          <span class="flow-txt">
+            <span class="flow-kicker">Step 1</span>
+            <span class="flow-title">Push your repo</span>
+            <span class="flow-sub"><code>spider.toml</code> + <code>src/</code></span>
+          </span>
+        </div>
+        <div class="flow-sep">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13" /><path d="m12 5 7 7-7 7" /></svg>
+        </div>
+        <div class="flow-step">
+          <span class="flow-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8Z" /><circle cx="7.6" cy="7.6" r="1.6" /></svg>
+          </span>
+          <span class="flow-txt">
+            <span class="flow-kicker">Step 2</span>
+            <span class="flow-title">Tag the release</span>
+            <span class="flow-sub"><button type="button" class="cmd-chip" id="tagChip" data-cmd="git tag v0.1.0">git tag v0.1.0</button></span>
+          </span>
+        </div>
+        <div class="flow-sep">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13" /><path d="m12 5 7 7-7 7" /></svg>
+        </div>
+        <div class="flow-step">
+          <span class="flow-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13" /><path d="M22 2 15 22l-4-9-9-4 20-7Z" /></svg>
+          </span>
+          <span class="flow-txt">
+            <span class="flow-kicker">Step 3</span>
+            <span class="flow-title">Submit below</span>
+            <span class="flow-sub">one click to GitHub</span>
+          </span>
+        </div>
       </div>
     </section>
 
-    <section class="card mt-20">
-      <h3 class="h3-tight">Interactive Preflight Validator &amp; Issue Builder</h3>
-      <p class="pkg-desc">Runs 100% locally in your browser. Checks your repository format, semver tag, package name rules, typosquatting collisions, and <code>spider.toml</code> before you submit.</p>
+    <section class="pub-builder">
+      <div class="card">
+        <div class="pub-card-head">
+          <span class="pub-badge">3</span>
+          <h3>Where does your release live?</h3>
+        </div>
 
-      <div class="form-grid mt-12">
-        <div class="form-field">
-          <label for="pubRepo">GitHub Repository (owner/repo)</label>
-          <input id="pubRepo" type="text" placeholder="yourname/my-spid3r-pkg" />
+        <div class="pub-inputs">
+          <label class="pub-field">
+            <span>GitHub repository</span>
+            <span class="pub-input">
+              <span class="pfx">github.com/</span>
+              <input id="pubRepo" type="text" autocomplete="off" spellcheck="false" placeholder="yourname/my-spid3r-pkg" />
+            </span>
+          </label>
+          <label class="pub-field">
+            <span>Release tag</span>
+            <span class="pub-input">
+              <input id="pubTag" type="text" autocomplete="off" spellcheck="false" placeholder="v0.1.0" />
+            </span>
+          </label>
         </div>
-        <div class="form-field">
-          <label for="pubTag">Git Tag</label>
-          <input id="pubTag" type="text" placeholder="v0.1.0" />
-        </div>
-        <div class="form-field">
-          <label for="pubSubdir">Subdirectory (optional)</label>
-          <input id="pubSubdir" type="text" placeholder="Leave blank if spider.toml is at root" />
-        </div>
-      </div>
 
-      <div class="form-field mt-12">
-        <label for="pubToml">Paste your spider.toml (optional — enables full manifest preflight)</label>
-        <textarea id="pubToml" spellcheck="false">[package]
+        <details class="pub-adv">
+          <summary>Monorepo subdirectory or paste your spider.toml</summary>
+          <div class="pub-adv-body">
+            <label class="pub-field">
+              <span>Subdirectory (optional)</span>
+              <span class="pub-input">
+                <input id="pubSubdir" type="text" autocomplete="off" spellcheck="false" placeholder="blank if spider.toml is at the repo root" />
+              </span>
+            </label>
+            <label class="pub-field">
+              <span>spider.toml (optional — unlocks manifest checks)</span>
+              <textarea id="pubToml" spellcheck="false">[package]
 name = "hello_pkg"
 version = "0.1.0"
 entry = "src/lib.mt"
 description = "Concise one-line summary of your Spid3r package"
 license = "MIT"
+icon = "icon.png"
 categories = ["utils"]
 targets = ["windows", "linux", "macos"]
 
 [dependencies]</textarea>
+            </label>
+          </div>
+        </details>
+
+        <div class="pub-actions">
+          <button type="button" class="btn primary" id="runPreflightBtn">Check release</button>
+          <a class="btn blue hidden" id="launchIssueLink" target="_blank" rel="noopener noreferrer">Submit on GitHub ↗</a>
+          <span class="pub-status" id="pubStatus">Not checked yet</span>
+        </div>
+
+        <div class="check-list" id="preflightResults"></div>
       </div>
 
-      <div class="flex-row mt-12">
-        <button type="button" class="btn primary" id="runPreflightBtn">Validate Preflight</button>
-        <a class="btn blue hidden" id="launchIssueLink" target="_blank" rel="noopener noreferrer">Launch Pre-filled Publish Issue ↗</a>
-        <a class="btn" href="./docs.html#manifest">spider.toml Reference →</a>
-      </div>
-
-      <div class="check-list" id="preflightResults"></div>
+      <aside class="card pub-preview">
+        <div class="pub-preview-label">Live preview</div>
+        <div class="pub-pv-card">
+          <div class="pub-pv-top">
+            <span class="pub-pv-tile" id="pubPvTile">h</span>
+            <span class="pub-pv-id">
+              <span class="pub-pv-name" id="pubPvName">hello_pkg</span>
+              <span class="pub-pv-ver" id="pubPvVer">v0.1.0</span>
+            </span>
+          </div>
+          <p class="pub-pv-desc" id="pubPvDesc">Your one-line summary appears here.</p>
+          <div class="pub-pv-tags">
+            <span class="tag" id="pubPvLic">MIT</span>
+            <span class="tag" id="pubPvTargets">3 targets</span>
+          </div>
+        </div>
+        <p class="pub-preview-note">This is how your package will look in the catalog and in <code>spkm-gui</code>.</p>
+      </aside>
     </section>
 
-    <section class="card mt-20">
-      <h3 class="h3-tight">Release Tagging &amp; Dry-Run Commands</h3>
-      <pre data-lang="bash" data-title="Prepare &amp; Tag Your Package"># 1. Verify locally before tagging
-spid3r check src/lib.mt
-spid3r test
+    <section class="card pub-after">
+      <div class="pub-after-item">
+        <span class="pub-after-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.6-3.1 7.8-7.5 9.5-4.4-1.7-7.5-4.9-7.5-9.5V6L12 3Z" /><path d="m9 12 2.2 2.2L15.5 10" /></svg>
+        </span>
+        <span><b>Owner check</b><small>You must be listed in <code>owners.toml</code></small></span>
+      </div>
+      <div class="pub-after-item">
+        <span class="pub-after-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>
+        </span>
+        <span><b>Signed &amp; frozen</b><small>Ed25519 signature, immutable tarball</small></span>
+      </div>
+      <div class="pub-after-item">
+        <span class="pub-after-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z" /></svg>
+        </span>
+        <span><b>Live in the catalog</b><small><code>spkm add &lt;name&gt;</code> just works</small></span>
+      </div>
+    </section>
 
-# 2. Tag matching [package].version in spider.toml
-git tag v0.1.0
-git push origin v0.1.0</pre>
-
-      <h3 class="h3-gap">Yanking a Compromised or Broken Version</h3>
-      <p class="pkg-desc">Published versions are immutable and never overwritten. If a release has a critical bug or vulnerability, authorized owners listed in <code>owners.toml</code> can yank it via the <a href="https://github.com/spid3r-spkg/spid3r-spkg.github.io/issues/new?template=yank.yml" target="_blank" rel="noopener noreferrer">Yank Version issue template ↗</a>, which signs <code>yanked.txt.sig</code> automatically.</p>
+    <section class="pub-strip">
+      <span class="pub-strip-ico">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg>
+      </span>
+      <span>Shipped something broken? Yank the version — published releases are never overwritten.</span>
+      <a class="btn sm" href="https://github.com/spid3r-spkg/spid3r-spkg.github.io/issues/new?template=yank.yml" target="_blank" rel="noopener noreferrer">Yank a release ↗</a>
+      <a class="btn sm" href="./docs.html#manifest">Field reference →</a>
     </section>
   </main>
 

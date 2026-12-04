@@ -2,6 +2,10 @@
 registry.key
 *.key
 
+# Local build and publish staging artifacts
+build/
+.mimosa/
+
 .DS_Store
 Thumbs.db
 __pycache__/

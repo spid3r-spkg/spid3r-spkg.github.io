@@ -29,10 +29,10 @@
     var bWrap = document.createElement('span');
     var bName = document.createElement('span');
     bName.className = 'brand-name';
-    bName.textContent = 'spid3r-spkg';
+    bName.textContent = 'SPKG';
     var bSub = document.createElement('span');
     bSub.className = 'brand-sub';
-    bSub.textContent = 'Package Registry';
+    bSub.textContent = 'Spid3r Package Registry';
     bWrap.appendChild(bName);
     bWrap.appendChild(bSub);
     brand.appendChild(img);

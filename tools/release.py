@@ -160,9 +160,16 @@ def verify() -> None:
     # The verifier prints its own summary and exits non-zero on failure.
 
 
-def publish(repo: Path, tag: str, sign_key: str) -> None:
+def publish(repo: Path, tag: str, sign_key: str, version: str) -> None:
     """Publish one package from a temporary tag worktree."""
     name = repo.name
+    # Versions are immutable. Re-running a release for a version the registry
+    # already holds would rewrite its bytes (tar timestamps alone differ), so
+    # refuse instead of silently replacing a signed artefact.
+    if (PACKAGES / name / version).is_dir():
+        raise SystemExit(
+            f"{name} {version} is already published — bump the version and tag "
+            "again rather than overwriting a signed release")
     tmp = Path(tempfile.mkdtemp(prefix=f"spkg-{name}-"))
     shutil.rmtree(tmp)  # git worktree add needs a non-existent path
     env = dict(os.environ, SPID3R_SIGN_KEY=sign_key)
@@ -201,6 +208,10 @@ def main() -> int:
     ap.add_argument("--bhalu", type=Path, required=True)
     ap.add_argument("--landlord-tag", default="v0.6.0")
     ap.add_argument("--bhalu-tag", default="v0.4.0")
+    ap.add_argument("--only", choices=("both", "landlord", "bhalu"),
+                    default="both",
+                    help="publish a single package (the other must already be "
+                         "live at its tag)")
     ap.add_argument("--push", action="store_true",
                     help="push the registry commit (default: commit only)")
     ap.add_argument("--dry-run", action="store_true")
@@ -220,13 +231,17 @@ def main() -> int:
         print("dry run: no publish, commit or push performed")
         return 0
 
-    print("== publish landlord (dependency first) ==")
-    publish(landlord, args.landlord_tag, key)
-    verify()
-
-    print("== publish bhalu ==")
-    publish(bhalu, args.bhalu_tag, key)
-    verify()
+    done = []
+    if args.only in ("both", "landlord"):
+        print("== publish landlord (dependency first) ==")
+        publish(landlord, args.landlord_tag, key, args.landlord_tag.lstrip("v"))
+        verify()
+        done.append(f"landlord {args.landlord_tag}")
+    if args.only in ("both", "bhalu"):
+        print("== publish bhalu ==")
+        publish(bhalu, args.bhalu_tag, key, args.bhalu_tag.lstrip("v"))
+        verify()
+        done.append(f"bhalu {args.bhalu_tag}")
 
     print("== trust root invariant ==")
     normalise_trust_files()
@@ -238,9 +253,7 @@ def main() -> int:
         return 1
     print("== commit ==")
     run(["git", "add", "-A"], cwd=ROOT)
-    run(["git", "commit", "-m",
-         f"release: landlord {args.landlord_tag} and bhalu {args.bhalu_tag}"],
-        cwd=ROOT)
+    run(["git", "commit", "-m", "release: " + " and ".join(done)], cwd=ROOT)
     if args.push:
         run(["git", "push", "origin", "main"], cwd=ROOT)
     else:

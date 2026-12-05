@@ -103,6 +103,40 @@ def signing_key() -> str:
     return seed_text
 
 
+def check_versions(repo: Path, tag: str, const_file: str, const_name: str) -> str:
+    """The manifest, the code's own version constant and the tag must agree.
+
+    `landlord 0.5.0` sat on the published version for eight commits because
+    LL_VERSION was never bumped; a release built from that tree would have
+    shipped different code under a number the registry already holds.
+    """
+    import re
+
+    # Read the tag, not the working tree: that is what gets published.
+    toml = git(repo, "show", f"{tag}:spider.toml")
+    m = re.search(r'^\s*version\s*=\s*"([^"]+)"', toml, re.MULTILINE)
+    if not m:
+        raise SystemExit(f"{repo.name}: no version in spider.toml at {tag}")
+    declared = m.group(1)
+
+    const = git(repo, "show", f"{tag}:src/{const_file}")
+    c = re.search(rf'public const {const_name}: string = "([^"]+)"', const)
+    if not c:
+        raise SystemExit(f"{repo.name}: no {const_name} in src/{const_file} at {tag}")
+    code = c.group(1)
+
+    if declared != code:
+        raise SystemExit(
+            f"{repo.name}: spider.toml says {declared} but {const_name} says "
+            f"{code} — `{repo.name} version` would print the wrong number")
+    if tag != f"v{declared}":
+        raise SystemExit(
+            f"{repo.name}: tag {tag} does not match the declared version "
+            f"{declared} (expected v{declared})")
+    print(f"  {repo.name}: {declared} (manifest, {const_name}, tag agree)")
+    return declared
+
+
 def preflight(landlord: Path, bhalu: Path, ltag: str, btag: str,
               strict_clean: bool = True) -> None:
     if git(ROOT, "status", "--porcelain"):
@@ -116,6 +150,9 @@ def preflight(landlord: Path, bhalu: Path, ltag: str, btag: str,
         if not git(repo, "rev-parse", "-q", "--verify", f"refs/tags/{tag}"):
             raise SystemExit(f"tag {tag} does not exist in {repo}")
         print(f"  {repo.name}: {tag} -> {git(repo, 'rev-parse', '--short', tag)}")
+
+    check_versions(landlord, ltag, "core.mt", "LL_VERSION")
+    check_versions(bhalu, btag, "utils.mt", "ML_VERSION")
 
 
 def verify() -> None:

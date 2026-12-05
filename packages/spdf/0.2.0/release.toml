@@ -1,0 +1,8 @@
+name = "spdf"
+version = "0.2.0"
+tarball_url = "https://github.com/spid3r-spkg/spid3r-spkg.github.io/releases/download/spdf-0.2.0/package.tar"
+tarball_sha256 = "ab48de9a8c7f8c448ef7426d0d98e2986d6f5374d0ab3cf817209cc5298c97a3"
+source_repo = "https://github.com/needyamin/spdf"
+source_tag = "v0.2.0"
+published_by = "needyamin"
+published_at = "2026-12-05T21:04:59Z"

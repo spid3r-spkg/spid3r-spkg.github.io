@@ -1,0 +1,9 @@
+[package]
+name = "spdf"
+version = "0.2.0"
+entry = "src/lib.mt"
+description = "PDF engine for Spid3r: document/page model, base-14 fonts, text and vector graphics operators, FlateDecode-compressed streams, byte-exact xref serialization"
+license = "MIT"
+spid3r = ">=1.5.6"
+categories = ["pdf", "documents", "graphics"]
+targets = ["windows", "linux", "macos"]

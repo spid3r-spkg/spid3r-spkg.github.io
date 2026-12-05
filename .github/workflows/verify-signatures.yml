@@ -1,0 +1,39 @@
+# Verify Release Signatures — release-integrity tripwire.
+#
+# Story: on 2026-12-05, `spkg publish` was run without SPID3R_SIGN_KEY set.
+# It generated a fresh Ed25519 key and silently rewrote registry.pub and
+# registry.toml's public_key, which invalidated all 11 previously published
+# releases — every one of them verifies only under the ORIGINAL key
+# b3e682e6e8620909a3afd86548e32e453ea07436e61b088de70931b915ed65a5.
+# The change was caught by manually verifying signatures and was reverted
+# before pushing. This job is the tripwire: it re-verifies every release
+# signature against the committed trust root on every push and PR, and it
+# MUST fail if registry.pub ever stops matching the signatures of the
+# published releases. See REGISTRY.md for the runbook.
+
+name: Verify Release Signatures
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify-signatures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install cryptography
+        run: pip install cryptography
+
+      - name: Verify every release signature against the trust root
+        run: python tools/verify_signatures.py

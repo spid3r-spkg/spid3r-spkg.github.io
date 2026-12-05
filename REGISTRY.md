@@ -55,6 +55,27 @@ raw bytes.
    Do not push; investigate.
 5. **Commit** and push.
 
+## Automated release (recommended)
+
+`tools/release.py` performs steps 1–4 above mechanically, in the right order:
+
+```bash
+python tools/release.py \
+    --landlord "<path>/landlord" --bhalu "<path>/bhalu" \
+    --landlord-tag v0.6.0 --bhalu-tag v0.4.0 \
+    --dry-run                 # preflight only: key, clean trees, tags exist
+python tools/release.py ...   # publish + verify + commit (no push)
+python tools/release.py ... --push
+```
+
+It refuses to start unless `registry.key` derives exactly the committed
+`registry.pub` (cross-checked against `registry.toml`) and both checkouts are
+clean with the requested tags present. It publishes each package from a
+detached worktree of its **tag**, never from main, verifies all signatures
+after each publish, restores the line-ending-only rewrites of the trust-root
+files, and aborts before committing if any trust-root byte changed. Nothing is
+pushed unless `--push` is given.
+
 ## The 2026-12-05 incident
 
 During a release on 2026-12-05, `spkg publish` was run without

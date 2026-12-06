@@ -11,6 +11,55 @@ Requires FFmpeg (`ffmpeg` + `ffprobe`) installed and on `PATH`, or located via `
 
 ---
 
+## High-Level Media Processing API (`import "ffmpeg/media" as media;`)
+
+Need clean, native-feeling **muxing**, **audio/video encoding**, **structured probing**, **live progress**, and **cancellation** without ever writing FFmpeg CLI flags? Import the high-level `media` facade directly from this same package:
+
+```spid3r
+import "ffmpeg/media" as media;
+
+fn main() {
+    // 1. Structured probing (MediaInfo, VideoStream, AudioStream, SubtitleStream)
+    let info = media.probe("clip.mp4").unwrap();
+    println(info.summary());
+
+    // 2. Lossless H.264 + AAC -> MP4 mux (auto aac_adtstoasc & +faststart)
+    media.mux("video.h264", "audio.aac", "output.mp4");
+
+    // 3. Multi-track MKV mux with language tags & subtitles
+    media.muxer()
+        .add_video("video.h264")
+        .add_audio("english.aac", map("language", "eng", "title", "English"))
+        .add_subtitle("subs.srt", map("language", "eng"))
+        .container("mkv")
+        .shortest(true)
+        .save("movie.mkv");
+
+    // 4. Semantic audio & video encoding (MP3/AAC/WAV/FLAC, H.264/H.265/VP9/AV1)
+    media.encode_audio("master.wav", "podcast.mp3", map("bitrate", "192k", "sample_rate", 44100));
+    media.encode_audio("master.wav", "archive.flac", map("quality", "lossless"));
+
+    // 5. Async cancellable job with live progress
+    let job = media.open("raw.mov")
+        .video_codec("h265")
+        .resolution("1080p")
+        .fps(30.0)
+        .quality("high")
+        .audio_codec("aac")
+        .audio_bitrate("192k")
+        .on_progress(fn(p) { println(p.format()); })
+        .start("final.mp4")
+        .unwrap();
+    // job.cancel(); // cancels FFmpeg subprocess cleanly
+    let res = job.wait().unwrap();
+    println("Status: " + res.status);
+}
+```
+
+See `examples/media_*.mt` and `tests/test_media_unit.mt` / `tests/test_media_live.mt`.
+
+---
+
 ## Quickstart (library)
 
 ```spid3r

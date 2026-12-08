@@ -1,0 +1,151 @@
+// net.matrix — Raw Ethernet/IPv4/UDP NIC bindings and bounds-checked packet helpers.
+
+import "ffi";
+import "mem";
+import "proto";
+
+const NET_SYS_STATUS: int = 48;
+
+/// Query BareMetal NIC status (returns 48-bit MAC if active, 0 if unavailable).
+public fn net_status(iid: int) -> int {
+    return b_system(NET_SYS_STATUS, iid, 0);
+}
+
+/// Poll NIC `iid` and copy at most `max_len` bytes into `dst`. Returns received byte count (0 if empty).
+public fn net_rx_copy(dst: ptr, max_len: int, iid: int) -> int {
+    return bm_net_rx_copy(dst, max_len, iid);
+}
+
+/// Transmit `len` bytes from `src` over NIC `iid`.
+public fn net_tx_buf(src: ptr, len: int, iid: int) {
+    bm_net_tx_buf(src, len, iid);
+}
+
+/// Read EtherType from frame starting at `base + offset`. Returns -1 if truncated.
+public fn net_eth_type(base: ptr, offset: int, pkt_len: int) -> int {
+    if pkt_len < ETH_HDR_LEN {
+        return -1;
+    }
+    return mem_peek_u16_be(base, offset + 12);
+}
+
+/// Validate and return IPv4 header length in bytes; returns 0 if invalid or truncated.
+public fn net_ipv4_ihl(base: ptr, offset: int, pkt_len: int) -> int {
+    if pkt_len < (ETH_HDR_LEN + IPV4_MIN_HDR_LEN) {
+        return 0;
+    }
+    let ver_ihl = mem_peek_u8(base, offset + ETH_HDR_LEN);
+    let ihl = proto_ipv4_ihl_bytes(ver_ihl);
+    if ihl == 0 || pkt_len < (ETH_HDR_LEN + ihl) {
+        return 0;
+    }
+    return ihl;
+}
+
+/// Compute ones'-complement verification sum of an IPv4 header (0 means checksum is valid).
+public fn net_ipv4_checksum_residual(base: ptr, offset: int, pkt_len: int) -> int {
+    let ihl = net_ipv4_ihl(base, offset, pkt_len);
+    if ihl == 0 {
+        return -1;
+    }
+    let acc = 0;
+    let i = 0;
+    while i < ihl {
+        let word = mem_peek_u16_be(base, offset + ETH_HDR_LEN + i);
+        acc = acc + word;
+        i = i + 2;
+    }
+    return proto_checksum_fold(acc);
+}
+
+/// Read IPv4 protocol byte (1=ICMP, 6=TCP, 17=UDP). Returns -1 if invalid.
+public fn net_ipv4_proto(base: ptr, offset: int, pkt_len: int) -> int {
+    let ihl = net_ipv4_ihl(base, offset, pkt_len);
+    if ihl == 0 {
+        return -1;
+    }
+    return mem_peek_u8(base, offset + ETH_HDR_LEN + 9);
+}
+
+/// Read UDP source port. Returns -1 if invalid/truncated.
+public fn net_udp_src_port(base: ptr, offset: int, pkt_len: int) -> int {
+    let ihl = net_ipv4_ihl(base, offset, pkt_len);
+    if ihl == 0 || pkt_len < (ETH_HDR_LEN + ihl + UDP_HDR_LEN) {
+        return -1;
+    }
+    return mem_peek_u16_be(base, offset + ETH_HDR_LEN + ihl);
+}
+
+/// Read UDP destination port. Returns -1 if invalid/truncated.
+public fn net_udp_dst_port(base: ptr, offset: int, pkt_len: int) -> int {
+    let ihl = net_ipv4_ihl(base, offset, pkt_len);
+    if ihl == 0 || pkt_len < (ETH_HDR_LEN + ihl + UDP_HDR_LEN) {
+        return -1;
+    }
+    return mem_peek_u16_be(base, offset + ETH_HDR_LEN + ihl + 2);
+}
+
+/// Build a synthetic 46-byte Ethernet + IPv4 + UDP frame at `base + offset` for `dst_port`.
+public fn net_build_test_udp_frame(base: ptr, offset: int, dst_port: int) -> int {
+    let total_len = 46;
+    mem_zero(base, offset, total_len);
+
+    // Dst MAC: FF:FF:FF:FF:FF:FF
+    let i = 0;
+    while i < 6 {
+        mem_poke_u8(base, offset + i, 0xFF);
+        i = i + 1;
+    }
+    // Src MAC: 10:11:12:00:1A:F4
+    mem_poke_u8(base, offset + 6, 0x10);
+    mem_poke_u8(base, offset + 7, 0x11);
+    mem_poke_u8(base, offset + 8, 0x12);
+    mem_poke_u8(base, offset + 9, 0x00);
+    mem_poke_u8(base, offset + 10, 0x1A);
+    mem_poke_u8(base, offset + 11, 0xF4);
+    // EtherType = IPv4 (0x0800)
+    mem_poke_u16_be(base, offset + 12, ETH_TYPE_IPV4);
+
+    // IPv4 header at +14 (20 bytes)
+    let ip = offset + ETH_HDR_LEN;
+    mem_poke_u8(base, ip + 0, 0x45);     // Version 4, IHL 5 (20 bytes)
+    mem_poke_u16_be(base, ip + 2, 32);   // Total IP length = 20 + 8 + 4
+    mem_poke_u16_be(base, ip + 4, 1);    // Identification
+    mem_poke_u8(base, ip + 8, 64);       // TTL = 64
+    mem_poke_u8(base, ip + 9, IP_PROTO_UDP);
+    mem_poke_u32_be(base, ip + 12, 0x0A00020F); // 10.0.2.15
+    mem_poke_u32_be(base, ip + 16, 0x0A000202); // 10.0.2.2
+
+    // Compute and store IPv4 header checksum
+    let acc = 0;
+    let w = 0;
+    while w < 20 {
+        acc = acc + mem_peek_u16_be(base, ip + w);
+        w = w + 2;
+    }
+    mem_poke_u16_be(base, ip + 10, proto_checksum_fold(acc));
+
+    // UDP header at +34
+    let udp = offset + ETH_HDR_LEN + 20;
+    mem_poke_u16_be(base, udp + 0, 40000);    // src port
+    mem_poke_u16_be(base, udp + 2, dst_port); // dst port
+    mem_poke_u16_be(base, udp + 4, 12);       // UDP len = 8 + 4 payload bytes
+    mem_poke_u32_be(base, udp + 8, 0x48454C4F); // "HELO"
+
+    return total_len;
+}
+
+/// Inspect Ethernet/IPv4/UDP packet at `base + offset` and return 1 (ALLOW) or 0 (DROP).
+public fn net_inspect_and_filter_udp(base: ptr, offset: int, pkt_len: int, allowed_port: int) -> int {
+    let etype = net_eth_type(base, offset, pkt_len);
+    if etype != ETH_TYPE_IPV4 {
+        return PKT_ACTION_DROP;
+    }
+    let csum = net_ipv4_checksum_residual(base, offset, pkt_len);
+    if csum != 0 {
+        return PKT_ACTION_DROP;
+    }
+    let proto = net_ipv4_proto(base, offset, pkt_len);
+    let dport = net_udp_dst_port(base, offset, pkt_len);
+    return proto_udp_filter_policy(etype, proto, dport, allowed_port);
+}

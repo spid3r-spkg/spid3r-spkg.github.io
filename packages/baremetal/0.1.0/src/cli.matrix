@@ -1,0 +1,165 @@
+// cli.matrix — `spid3r-bm` host developer CLI for building and running Spid3r BareMetal unikernels.
+// Contains zero extern fn declarations so it runs directly on Spid3r VM / Tree interpreter.
+
+fn print_help() {
+    println("spid3r-bm v0.1.0 — Spid3r BareMetal OS Unikernel Builder & Runner");
+    println("");
+    println("USAGE:");
+    println("  spid3r-bm <command> [args...]");
+    println("");
+    println("COMMANDS:");
+    println("  doctor                       Check spid3r and Docker/Linux BareMetal toolchain");
+    println("  build <file.matrix> [out]    Compile freestanding x86_64-unknown-none object + BareMetal image");
+    println("  run <file.matrix> [--smp N] [--net]");
+    println("                               Build and boot unikernel in headless QEMU");
+    println("  version                      Print version");
+    println("  help                         Print this help");
+}
+
+fn check_cmd(bin: string, flag: string) -> bool {
+    let r = exec_capture(bin, list(flag), null);
+    if r.is_err() {
+        return false;
+    }
+    let cap = r.unwrap();
+    if int(cap["code"]) != 0 {
+        return false;
+    }
+    return true;
+}
+
+fn cmd_doctor() -> int {
+    println("=== spid3r-bm doctor ===");
+    let has_spid3r = check_cmd("spid3r", "version");
+    let has_docker = check_cmd("docker", "--version");
+    let has_csrc = file_exists("csrc/baremetal_rt_shim.c");
+    let has_ld = file_exists("csrc/app.ld");
+    let has_build = file_exists("scripts/build_unikernel.sh");
+    let has_qemu_sh = file_exists("scripts/run_qemu.sh");
+
+    println("spid3r CLI:       " + string(has_spid3r));
+    println("docker CLI:       " + string(has_docker));
+    println("csrc shim + ld:   " + string(has_csrc && has_ld));
+    println("unikernel scripts:" + string(has_build && has_qemu_sh));
+
+    if has_spid3r && has_csrc && has_ld && has_build && has_qemu_sh {
+        println("status: OK (ready for BareMetal unikernel builds)");
+        return 0;
+    }
+    println("status: INCOMPLETE");
+    return 1;
+}
+
+fn compile_freestanding_obj(src_path: string, obj_path: string) -> int {
+    let argv = list(
+        "build", src_path,
+        "--freestanding",
+        "--entry", "spid3r_main",
+        "--emit-obj",
+        "--release",
+        "--target", "x86_64-unknown-none",
+        "--target-cpu", "x86-64",
+        "-o", obj_path
+    );
+    let r = exec_capture("spid3r", argv, null);
+    if r.is_err() {
+        println("error: failed to invoke spid3r build: " + string(r.unwrap_err()));
+        return 1;
+    }
+    let cap = r.unwrap();
+    let stdout = string(cap["stdout"]).trim();
+    let stderr = string(cap["stderr"]).trim();
+    if len(stdout) > 0 {
+        println(stdout);
+    }
+    if len(stderr) > 0 {
+        println(stderr);
+    }
+    return int(cap["code"]);
+}
+
+fn cmd_build(argv: list) -> int {
+    if len(argv) < 2 {
+        println("error: usage: spid3r-bm build <file.matrix> [out.o]");
+        return 2;
+    }
+    let src = string(argv[1]);
+    let obj = "build/app.o";
+    if len(argv) >= 3 {
+        obj = string(argv[2]);
+    }
+    return compile_freestanding_obj(src, obj);
+}
+
+fn cmd_run(argv: list) -> int {
+    if len(argv) < 2 {
+        println("error: usage: spid3r-bm run <file.matrix> [--smp N] [--net]");
+        return 2;
+    }
+    let src = string(argv[1]);
+    let smp = "1";
+    let net_flag = "";
+    let i = 2;
+    while i < len(argv) {
+        let tok = string(argv[i]);
+        if tok == "--smp" && (i + 1) < len(argv) {
+            smp = string(argv[i + 1]);
+            i = i + 2;
+        } else if tok == "--net" {
+            net_flag = "-Net";
+            i = i + 1;
+        } else {
+            i = i + 1;
+        }
+    }
+    let chk = exec_capture("powershell", list("-NoProfile", "-Command", "exit 0"), null);
+    if chk.is_ok() && int(chk.unwrap()["code"]) == 0 {
+        let ps_args = list("-ExecutionPolicy", "Bypass", "-File", "scripts/docker_build_and_run.ps1", "-File", src, "-Smp", smp);
+        if net_flag != "" {
+            ps_args.push("-Net");
+        }
+        let r = exec_capture("powershell", ps_args, null);
+        if r.is_err() {
+            println("error: " + string(r.unwrap_err()));
+            return 1;
+        }
+        let cap = r.unwrap();
+        println(string(cap["stdout"]).trim());
+        let err = string(cap["stderr"]).trim();
+        if len(err) > 0 {
+            println(err);
+        }
+        return int(cap["code"]);
+    }
+    println("Run: bash scripts/build_unikernel.sh --src " + src);
+    return 0;
+}
+
+fn main() -> int {
+    let raw = args();
+    if len(raw) == 0 {
+        print_help();
+        return 0;
+    }
+    let sub = string(raw[0]);
+    if sub == "help" || sub == "--help" || sub == "-h" {
+        print_help();
+        return 0;
+    }
+    if sub == "version" || sub == "--version" {
+        println("spid3r-bm 0.1.0");
+        return 0;
+    }
+    if sub == "doctor" {
+        return cmd_doctor();
+    }
+    if sub == "build" {
+        return cmd_build(raw);
+    }
+    if sub == "run" {
+        return cmd_run(raw);
+    }
+    println("error: unknown command '" + sub + "'");
+    print_help();
+    return 2;
+}

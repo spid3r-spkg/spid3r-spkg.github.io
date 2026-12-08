@@ -1,0 +1,14 @@
+[package]
+name = "baremetal"
+version = "0.1.0"
+entry = "src/lib.matrix"
+description = "Spid3r bare-metal x86-64 unikernel toolkit targeting ReturnInfinity BareMetal OS: zero-heap freestanding runtime shim, serial I/O, bounds-checked DMA/scratch memory, Virtio-Net raw Ethernet/IPv4/UDP packet inspection, multi-core SMP dispatch, and NVS sector storage."
+license = "MIT"
+spid3r = ">=1.7.0"
+repository = "https://github.com/needyamin/baremetal"
+icon = "icon.png"
+categories = ["systems", "embedded", "networking", "unikernel"]
+targets = ["linux", "windows", "macos"]
+
+[bin]
+spid3r-bm = "src/cli.matrix"

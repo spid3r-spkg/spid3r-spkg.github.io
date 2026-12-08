@@ -1,0 +1,85 @@
+// lib.matrix — Public facade for Spid3r on ReturnInfinity BareMetal OS.
+
+import "ffi";
+import "mem";
+
+public const BM_VERSION: string = "0.1.0";
+
+// System call constants matching upstream libBareMetal.h
+public const SYS_TIMECOUNTER: int = 0;
+public const SYS_FREE_MEMORY: int = 1;
+public const SYS_SMP_ID: int = 16;
+public const SYS_SMP_NUMCORES: int = 17;
+public const SYS_SMP_BUSY: int = 22;
+public const SYS_TSC: int = 31;
+public const SYS_NET_STATUS: int = 48;
+public const SYS_DELAY: int = 114;
+public const SYS_RESET: int = 125;
+public const SYS_REBOOT: int = 126;
+public const SYS_SHUTDOWN: int = 127;
+
+/// Write a string to COM1 serial and BareMetal console output.
+public fn bm_serial_write(s: string) {
+    bm_print_str(s);
+}
+
+/// Write a string followed by a newline.
+public fn bm_serial_writeln(s: string) {
+    bm_print_str(s);
+    bm_print_nl();
+}
+
+/// Write a signed 64-bit integer to serial.
+public fn bm_serial_write_i64(v: int) {
+    bm_print_i64(v);
+}
+
+/// Write a 64-bit hexadecimal integer (0x...) to serial.
+public fn bm_serial_write_hex(v: int) {
+    bm_print_hex64(v);
+}
+
+/// Write a newline to serial.
+public fn bm_serial_nl() {
+    bm_print_nl();
+}
+
+/// Read non-blocking keyboard/serial input byte (0 if none).
+public fn bm_poll_input() -> int {
+    return b_input();
+}
+
+/// Return current system uptime ticks from BareMetal TIMECOUNTER.
+public fn bm_uptime_ticks() -> int {
+    return b_system(SYS_TIMECOUNTER, 0, 0);
+}
+
+/// Return CPU Time-Stamp Counter (`rdtsc`).
+public fn bm_tsc() -> int {
+    return b_system(SYS_TSC, 0, 0);
+}
+
+/// Delay execution by `microseconds` using BareMetal timer.
+public fn bm_delay_us(microseconds: int) {
+    b_system(SYS_DELAY, microseconds, 0);
+}
+
+/// Return free memory in MiB reported by BareMetal.
+public fn bm_free_memory_mib() -> int {
+    return b_system(SYS_FREE_MEMORY, 0, 0);
+}
+
+/// Return number of logical CPU cores detected by Pure64 / BareMetal.
+public fn bm_cpu_count() -> int {
+    return b_system(SYS_SMP_NUMCORES, 0, 0);
+}
+
+/// Return current core's APIC ID.
+public fn bm_cpu_id() -> int {
+    return b_system(SYS_SMP_ID, 0, 0);
+}
+
+/// Power off QEMU cleanly (isa-debug-exit + ACPI SHUTDOWN) or halt CPU.
+public fn bm_halt_clean() {
+    bm_shutdown();
+}

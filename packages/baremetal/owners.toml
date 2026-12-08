@@ -1,0 +1,3 @@
+# Authorized GitHub publishers for baremetal
+github_users = ["needyamin"]
+repository = "https://github.com/needyamin/baremetal"

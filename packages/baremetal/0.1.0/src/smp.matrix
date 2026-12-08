@@ -1,0 +1,34 @@
+// smp.matrix — Symmetric Multi-Processing (SMP) core dispatch, atomics, and spinlocks.
+
+import "ffi";
+
+/// Dispatch the named Spid3r worker function `fn(core_id: int) -> int` across all CPU cores
+/// (AP cores + BSP) and wait until every core completes. Returns total core executions.
+public fn smp_dispatch(fn_name: string) -> int {
+    return bm_smp_dispatch_fn(fn_name);
+}
+
+/// Atomically add `delta` to shared atomic slot `0..63` and return the new value.
+public fn smp_atomic_add(slot: int, delta: int) -> int {
+    return bm_atomic_add_i64(slot, delta);
+}
+
+/// Atomically load shared atomic slot `0..63`.
+public fn smp_atomic_load(slot: int) -> int {
+    return bm_atomic_load_i64(slot);
+}
+
+/// Atomically store `val` into shared atomic slot `0..63`.
+public fn smp_atomic_store(slot: int, val: int) {
+    bm_atomic_store_i64(slot, val);
+}
+
+/// Acquire spinlock `slot` (`0..63`).
+public fn smp_spin_lock(slot: int) {
+    bm_spin_lock(slot);
+}
+
+/// Release spinlock `slot` (`0..63`).
+public fn smp_spin_unlock(slot: int) {
+    bm_spin_unlock(slot);
+}

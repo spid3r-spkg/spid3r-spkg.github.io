@@ -1,0 +1,43 @@
+// ffi.matrix — Raw C/BareMetal extern declarations (single canonical source for AOT deduplication).
+
+// Upstream libBareMetal.h symbols
+public extern fn b_input() -> int;
+public extern fn b_output(s: string, len: usize);
+public extern fn b_system(func: int, var1: int, var2: int) -> int;
+
+// Freestanding shim I/O & power control (COM1 0x3F8 + b_output tee)
+public extern fn bm_print_str(s: string);
+public extern fn bm_print_n(s: string, len: int);
+public extern fn bm_print_i64(v: int);
+public extern fn bm_print_hex64(v: int);
+public extern fn bm_print_nl();
+public extern fn bm_shutdown();
+
+// Static bounds-checked 64 KiB scratch/DMA memory buffer
+public extern fn bm_buf_static() -> ptr;
+public extern fn bm_buf_cap() -> int;
+public extern fn bm_mem_zero(dst: ptr, offset: int, len: int);
+public extern fn bm_peek_u8(base: ptr, offset: int) -> int;
+public extern fn bm_peek_u16_be(base: ptr, offset: int) -> int;
+public extern fn bm_peek_u32_be(base: ptr, offset: int) -> int;
+public extern fn bm_peek_u64_le(base: ptr, offset: int) -> int;
+public extern fn bm_poke_u8(base: ptr, offset: int, val: int);
+public extern fn bm_poke_u16_be(base: ptr, offset: int, val: int);
+public extern fn bm_poke_u32_be(base: ptr, offset: int, val: int);
+public extern fn bm_poke_u64_le(base: ptr, offset: int, val: int);
+
+// Network RX/TX safe buffer wrappers
+public extern fn bm_net_rx_copy(dst: ptr, max_len: int, iid: int) -> int;
+public extern fn bm_net_tx_buf(src: ptr, len: int, iid: int);
+
+// SMP multi-core dispatch & atomics/spinlocks
+public extern fn bm_smp_dispatch_fn(fn_name: string) -> int;
+public extern fn bm_atomic_add_i64(slot: int, delta: int) -> int;
+public extern fn bm_atomic_load_i64(slot: int) -> int;
+public extern fn bm_atomic_store_i64(slot: int, val: int);
+public extern fn bm_spin_lock(slot: int);
+public extern fn bm_spin_unlock(slot: int);
+
+// Non-volatile storage sector wrappers
+public extern fn bm_nvs_read_buf(dst: ptr, start_sector: int, num_sectors: int, drive: int) -> int;
+public extern fn bm_nvs_write_buf(src: ptr, start_sector: int, num_sectors: int, drive: int) -> int;

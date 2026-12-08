@@ -1,0 +1,51 @@
+// proto.matrix — Pure scalar Ethernet / IPv4 / UDP protocol constants and policy helpers.
+// Contains NO extern fn declarations so it runs identically on host (tree/vm) and BareMetal.
+
+public const ETH_TYPE_IPV4: int = 0x0800;
+public const ETH_TYPE_ARP: int = 0x0806;
+public const ETH_TYPE_IPV6: int = 0x86DD;
+
+public const IP_PROTO_ICMP: int = 1;
+public const IP_PROTO_TCP: int = 6;
+public const IP_PROTO_UDP: int = 17;
+
+public const ETH_HDR_LEN: int = 14;
+public const IPV4_MIN_HDR_LEN: int = 20;
+public const UDP_HDR_LEN: int = 8;
+
+public const PKT_ACTION_DROP: int = 0;
+public const PKT_ACTION_ALLOW: int = 1;
+
+/// Compute IPv4 header length in bytes from the Version/IHL byte; returns 0 if invalid.
+public fn proto_ipv4_ihl_bytes(ver_ihl: int) -> int {
+    let ver = (ver_ihl >> 4) & 15;
+    if ver != 4 {
+        return 0;
+    }
+    let ihl = (ver_ihl & 15) * 4;
+    if ihl < IPV4_MIN_HDR_LEN {
+        return 0;
+    }
+    return ihl;
+}
+
+/// Fold a 32-bit ones'-complement accumulator into a 16-bit IPv4 checksum.
+public fn proto_checksum_fold(acc: int) -> int {
+    let s = (acc & 65535) + (acc >> 16);
+    s = (s & 65535) + (s >> 16);
+    return (s ^ 65535) & 65535;
+}
+
+/// Decide whether an Ethernet/IPv4/UDP packet should be allowed for a given destination port.
+public fn proto_udp_filter_policy(eth_type: int, ip_proto: int, dst_port: int, allowed_port: int) -> int {
+    if eth_type != ETH_TYPE_IPV4 {
+        return PKT_ACTION_DROP;
+    }
+    if ip_proto != IP_PROTO_UDP {
+        return PKT_ACTION_DROP;
+    }
+    if dst_port == allowed_port {
+        return PKT_ACTION_ALLOW;
+    }
+    return PKT_ACTION_DROP;
+}

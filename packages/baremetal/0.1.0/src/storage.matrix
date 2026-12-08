@@ -1,0 +1,13 @@
+// storage.matrix — BareMetal non-volatile storage (NVS / Virtio-Blk / AHCI) 4K sector wrappers.
+
+import "ffi";
+
+/// Read `num_sectors` (4096-byte sectors) starting at `start_sector` from `drive` into `dst`.
+public fn nvs_read_sectors(dst: ptr, start_sector: int, num_sectors: int, drive: int) -> int {
+    return bm_nvs_read_buf(dst, start_sector, num_sectors, drive);
+}
+
+/// Write `num_sectors` (4096-byte sectors) starting at `start_sector` from `src` to `drive`.
+public fn nvs_write_sectors(src: ptr, start_sector: int, num_sectors: int, drive: int) -> int {
+    return bm_nvs_write_buf(src, start_sector, num_sectors, drive);
+}

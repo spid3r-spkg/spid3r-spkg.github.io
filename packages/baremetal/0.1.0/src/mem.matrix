@@ -1,0 +1,50 @@
+// mem.matrix — Bounds-checked static DMA/scratch memory helpers for BareMetal unikernels.
+
+import "ffi";
+
+/// Return a handle to the statically allocated 64 KiB scratch/packet buffer.
+public fn mem_buf_static() -> ptr {
+    return bm_buf_static();
+}
+
+/// Return capacity in bytes of the static scratch buffer (65536).
+public fn mem_buf_cap() -> int {
+    return bm_buf_cap();
+}
+
+/// Zero `len` bytes starting at `offset` inside `base`.
+public fn mem_zero(base: ptr, offset: int, len: int) {
+    bm_mem_zero(base, offset, len);
+}
+
+public fn mem_peek_u8(base: ptr, offset: int) -> int {
+    return bm_peek_u8(base, offset);
+}
+
+public fn mem_peek_u16_be(base: ptr, offset: int) -> int {
+    return bm_peek_u16_be(base, offset);
+}
+
+public fn mem_peek_u32_be(base: ptr, offset: int) -> int {
+    return bm_peek_u32_be(base, offset);
+}
+
+public fn mem_peek_u64_le(base: ptr, offset: int) -> int {
+    return bm_peek_u64_le(base, offset);
+}
+
+public fn mem_poke_u8(base: ptr, offset: int, val: int) {
+    bm_poke_u8(base, offset, val);
+}
+
+public fn mem_poke_u16_be(base: ptr, offset: int, val: int) {
+    bm_poke_u16_be(base, offset, val);
+}
+
+public fn mem_poke_u32_be(base: ptr, offset: int, val: int) {
+    bm_poke_u32_be(base, offset, val);
+}
+
+public fn mem_poke_u64_le(base: ptr, offset: int, val: int) {
+    bm_poke_u64_le(base, offset, val);
+}
